@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Лісопилка · бар Varvar Brew — 3D-меню магазину</title>
+<!-- e-Ukraine Head © Ministry of Digital Transformation of Ukraine, CC BY 4.0; Zakon Text © Ministry of Culture of Ukraine, free for use -->
+<style>
+@font-face{font-family:Zakon;src:url(assets/fonts/Zakon-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Zakon;src:url(assets/fonts/Zakon-Italic.ttf) format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Zakon;src:url(assets/fonts/Zakon-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:eUkraineHead;src:url(assets/fonts/e-UkraineHead-Regular.otf) format('opentype');font-weight:400;font-display:swap}
+@font-face{font-family:eUkraineHead;src:url(assets/fonts/e-UkraineHead-Medium.otf) format('opentype');font-weight:500;font-display:swap}
+@font-face{font-family:eUkraineHead;src:url(assets/fonts/e-UkraineHead-Bold.otf) format('opentype');font-weight:700;font-display:swap}
+</style>
+<style>
+:root{
+  --ink:#0e0b09; --paper:#f3e9d7; --muted:#b3a48f; --orange:#ee7b4f;
+  --panel:rgba(19,14,11,.84); --line:rgba(243,233,215,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0a0807;color:var(--paper);font-family:Zakon,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.6) 100%)}
+.grain{position:fixed;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1.2s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+[hidden]{display:none!important}
+
+.btn{font:600 15px/1 Zakon,sans-serif;padding:14px 20px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--paper);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .2s,border-color .2s,transform .2s,opacity .2s;white-space:nowrap}
+.btn:hover{border-color:rgba(243,233,215,.5)}
+.btn.primary{background:var(--orange);color:#170d08;border-color:transparent}
+.btn.primary:hover{background:#ff9064;transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:progress;transform:none}
+.btn:focus-visible,.choice:focus-visible,.icon-btn:focus-visible,.pill:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+
+/* ---------- title ---------- */
+#title{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(24px,6vw,84px);
+  background:linear-gradient(90deg,rgba(8,6,5,.9) 0%,rgba(8,6,5,.55) 42%,rgba(8,6,5,0) 72%),linear-gradient(0deg,rgba(8,6,5,.75),transparent 45%);
+  transition:opacity 1s ease}
+#title.out{opacity:0;pointer-events:none}
+.t-inner{max-width:620px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 12px/1.3 Zakon;letter-spacing:.2em;text-transform:uppercase;color:var(--orange)}
+#title h1{font:800 clamp(52px,10.5vw,148px)/.86 eUkraineHead,sans-serif;letter-spacing:-.03em;color:var(--paper);text-shadow:0 0 50px rgba(238,123,79,.3)}
+#title h1 small{display:block;font:600 clamp(14px,1.6vw,20px)/1.2 eUkraineHead;letter-spacing:.02em;color:var(--muted);margin-top:16px;text-shadow:none}
+.lead{max-width:31em;font-size:17px;line-height:1.6;color:#dccfbb}
+.t-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.hint-s{font-size:13px;color:var(--muted)}
+
+/* ---------- hud ---------- */
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.loc{display:flex;align-items:center;gap:10px;font:800 12px/1 eUkraineHead;letter-spacing:.08em;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:999px;backdrop-filter:blur(8px)}
+.loc i{font:500 12px Zakon;font-style:normal;letter-spacing:0;text-transform:none;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#ff6a2b;box-shadow:0 0 10px #ff6a2b;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.hud-r{display:flex;gap:10px}
+.icon-btn,.pill{height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);cursor:pointer;backdrop-filter:blur(8px);padding:0 14px;font:600 14px Zakon;transition:border-color .2s}
+.icon-btn{padding:0}
+.music-w{position:relative}
+.radio-tag{padding:0 14px;font:500 12.5px/1 Zakon,serif;color:var(--muted);max-width:340px}
+.radio-tag #npShort{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.radio-tag .eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;flex:none}
+.radio-tag .eq i{width:3px;height:100%;background:var(--orange);border-radius:1px;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.radio-tag .eq i:nth-child(2){animation-delay:-.35s}.radio-tag .eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.radio-tag.off .eq i{animation:none;transform:scaleY(.3)}
+.music-pop{position:absolute;right:0;top:48px;width:300px;padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.mp-k{font:700 10.5px/1 Zakon,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+.mp-t{margin-top:8px;font:500 17px/1.3 eUkraineHead,sans-serif;color:var(--paper)}
+.mp-s{margin-top:4px;font:400 12.5px/1.4 Zakon,serif;color:var(--muted)}.mp-s a{color:inherit}
+.mp-opts{display:grid;gap:8px;margin-top:14px}
+.mp-o{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--paper);cursor:pointer;font:400 12px/1.3 Zakon,serif}
+.mp-o b{font:700 14px/1.2 Zakon,serif}.mp-o span{color:var(--muted)}
+.mp-o:hover{border-color:rgba(243,233,215,.45)}
+.mp-o[aria-checked="true"]{border-color:var(--orange);background:rgba(238,123,79,.12)}
+@media(max-width:760px){.radio-tag #npShort{display:none}.radio-tag{padding:0;width:40px}.music-pop{position:fixed;left:12px;right:12px;top:66px;width:auto}}
+.icon-btn:hover,.pill:hover{border-color:rgba(243,233,215,.5)}
+.pill b{background:var(--orange);color:#170d08;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font:700 12px Zakon;padding:0 6px}
+.pill.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.12)}}
+
+/* ---------- dialog ---------- */
+#dialog{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;width:min(900px,calc(100vw - 32px));background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px;padding:28px 30px 20px;box-shadow:0 24px 70px rgba(0,0,0,.55);cursor:pointer;animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}}
+body.show #dialog{left:24px;right:432px;width:auto;max-width:780px;transform:none;animation:none}
+.who{position:absolute;top:-14px;left:26px;background:var(--orange);color:#170d08;font:800 12px/1 eUkraineHead;letter-spacing:.06em;text-transform:uppercase;padding:8px 13px;border-radius:999px}
+.who span{font:600 11px Zakon;opacity:.7;margin-left:6px;text-transform:none;letter-spacing:0}
+#dlgText{font:500 18px/1.58 Zakon;min-height:3.16em;color:var(--paper);white-space:pre-line}
+#dlgChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px;cursor:default}
+#dlgChoices:empty{display:none}
+.choice{display:flex;gap:11px;align-items:center;text-align:left;font:600 15px/1.25 Zakon;color:var(--paper);background:rgba(243,233,215,.05);border:1px solid var(--line);border-radius:12px;padding:11px 13px;cursor:pointer;transition:border-color .15s,background .15s,transform .15s;animation:pop .35s ease both}
+.choice:hover{border-color:var(--orange);background:rgba(238,123,79,.13);transform:translateX(2px)}
+.choice kbd{font:700 11px Zakon;min-width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:rgba(243,233,215,.1);color:var(--muted);flex:none}
+.choice.hot{border-color:rgba(238,123,79,.55)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+#dlgNext{position:absolute;right:22px;bottom:12px;color:var(--orange);font-size:14px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+
+/* ---------- product card ---------- */
+#card{position:fixed;top:78px;right:24px;bottom:24px;width:388px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:26px 26px 20px;display:flex;flex-direction:column;gap:14px;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.5);animation:slide .45s ease both}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}}
+.badges{display:flex;gap:6px;flex-wrap:wrap;min-height:24px}
+.badge{font:700 12px/1 Zakon;padding:6px 9px;border-radius:4px}
+.b-new{background:#1f7a3a;color:#fff}.b-top{background:#262c6e;color:#fff}.b-hit{background:#f4c20d;color:#111}
+.b-best{background:var(--orange);color:#111}.b-charity{background:var(--paper);color:#111}
+#cName{font:800 26px/1.05 eUkraineHead;text-transform:uppercase;letter-spacing:-.01em}
+#cStyle{color:var(--orange);font:600 15px/1.35 Zakon;margin-top:-4px}
+.meta{display:flex;gap:6px;flex-wrap:wrap}
+.meta span{font:600 12px/1 Zakon;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 10px}
+.pitch{display:none;font:500 15px/1.5 Zakon;color:var(--paper);border-left:2px solid var(--orange);padding-left:12px}
+.desc{font:400 14.5px/1.6 Zakon;color:#d8cbb6}
+.photo{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
+.photo img{width:74px;height:74px;object-fit:contain;border-radius:12px;background:#efe6d6;flex:none}
+#card>*{flex-shrink:0}
+.buy{display:flex;flex-direction:column;gap:14px;margin-top:auto}
+.price{display:flex;align-items:baseline;gap:10px}
+.price b{font:800 30px/1 eUkraineHead}
+.price s{color:var(--muted);font:500 16px Zakon}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .btn{padding:13px 10px;font-size:14px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.nav button{background:none;border:1px solid var(--line);color:var(--paper);border-radius:999px;width:42px;height:42px;cursor:pointer;font-size:18px;transition:border-color .2s}
+.nav button:hover{border-color:var(--orange)}
+#cIdx{font:600 13px Zakon;color:var(--muted)}
+.link{background:none;border:0;color:var(--muted);font:600 13px Zakon;cursor:pointer;text-align:left;padding:2px 0}
+.link:hover{color:var(--paper)}
+#more{display:none}
+#hint{position:fixed;left:24px;top:78px;font:500 12.5px/1.4 Zakon;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:9px 13px;border-radius:999px;backdrop-filter:blur(8px);animation:pop .4s .4s both}
+
+/* ---------- tab ---------- */
+#tab{position:fixed;inset:0;background:rgba(5,4,3,.55);display:flex;justify-content:flex-end;backdrop-filter:blur(3px)}
+.tab-in{width:min(420px,100vw);height:100%;background:#15100c;border-left:1px solid var(--line);display:flex;flex-direction:column;animation:slide .35s ease both}
+.tab-in header{display:flex;justify-content:space-between;align-items:center;padding:24px 24px 12px}
+.tab-in h3{font:800 22px eUkraineHead;text-transform:uppercase}
+.tab-in header button{background:none;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;cursor:pointer;font-size:20px}
+#tabList{list-style:none;flex:1;overflow:auto;padding:4px 24px}
+#tabList li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px 0;border-bottom:1px dashed var(--line)}
+#tabList .n{font:700 15px/1.3 Zakon}
+#tabList .n a{color:inherit;text-decoration:none}#tabList .n a:hover{color:var(--orange)}
+#tabList .p{font:700 15px Zakon;text-align:right}
+#tabList .q{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+#tabList .q button{width:26px;height:26px;border-radius:50%;background:none;border:1px solid var(--line);cursor:pointer}
+#tabList .empty{display:block;color:var(--muted);border:0;font-size:15px;line-height:1.6}
+.tab-in footer{padding:18px 24px 26px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.total{display:flex;justify-content:space-between;align-items:baseline;font:600 15px Zakon}
+.total b{font:800 26px eUkraineHead}
+.small{font-size:12.5px;line-height:1.5;color:var(--muted)}
+.t-credit{margin-top:28px;font-size:11px;color:var(--muted);opacity:.7}.t-credit a{color:inherit}
+
+#tip{position:fixed;pointer-events:none;font:700 12px/1 Zakon;background:var(--paper);color:#170d08;padding:7px 10px;border-radius:999px;transform:translate(14px,14px);opacity:0;transition:opacity .15s}
+#tip.on{opacity:1}
+#skip{position:fixed;right:22px;bottom:22px}
+
+@media (max-width:760px){
+  #dialog{bottom:10px;padding:24px 18px 14px;width:calc(100vw - 20px)}
+  #dlgText{font-size:16px}
+  #dlgChoices{grid-template-columns:1fr;gap:6px}
+  .choice{padding:10px 12px;font-size:14px}
+  body.show #dialog{display:none}
+  #card{top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:50vh;padding:18px 18px 14px;gap:10px;border-radius:18px}
+  #cName{font-size:20px}
+  .pitch{display:block}
+  .desc,.photo{display:none}
+  #card.more .desc,#card.more .photo{display:flex}
+  #card.more .desc{display:block}
+  #more{display:inline}
+  .price b{font-size:24px}
+  #hint{left:0;right:0;margin:auto;width:max-content;top:64px;white-space:nowrap;font-size:12px;padding:7px 12px;animation:pop .4s .4s both,fade .6s 4.5s forwards}
+  #dlgChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choice{padding:9px 10px;font-size:13.5px;line-height:1.2}
+  .nav{order:-1;justify-content:center;gap:18px;border-top:0;padding:0 0 2px;margin-right:40px;margin-left:40px}
+  .nav button{width:36px;height:36px;font-size:16px}
+  .buy{position:sticky;bottom:-14px;margin:0 -18px -14px;padding:10px 18px 14px;gap:10px;background:linear-gradient(rgba(19,14,11,.92),rgba(19,14,11,.99) 25%);border-top:1px solid var(--line);z-index:1}
+  .buy .price{justify-content:space-between}
+  #card:not(.more) .pitch{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  #card{max-height:54vh}
+  #back{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font-size:0;display:grid;place-items:center;padding:0}
+  #back::before{content:'✕';font-size:15px;color:var(--paper)}
+  #card{padding-top:16px}
+  .loc i{display:none}
+  #hud{padding:12px}
+}
+#hint .h-touch{display:none}
+/* short landscape screens (phones on their side): compact card on the right, dialog hidden while browsing */
+@media (max-height:520px) and (min-width:761px){
+  body.show #dialog{display:none}
+  #dialog{bottom:10px;padding:20px 20px 12px}
+  #dlgText{font-size:15px;min-height:2.6em}
+  #dlgChoices{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+  .choice{padding:7px 9px;font-size:12.5px;line-height:1.2}
+  .choice kbd{display:none}
+  #hud{padding:10px 14px}
+  .icon-btn,.pill{height:34px;min-width:34px}
+  #hint{display:none!important}
+  #card{top:54px;bottom:8px;right:10px;width:330px;padding:12px 16px 14px;gap:8px;border-radius:16px}
+  #cName{font-size:19px}
+  .pitch{display:block;font-size:13.5px}
+  #card:not(.more) .pitch{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .desc,.photo{display:none}
+  #card.more .desc{display:block}#card.more .photo{display:flex}
+  #more{display:inline}
+  .nav{order:-1;justify-content:center;gap:14px;border-top:0;padding:0;margin:0 36px}
+  .nav button{width:32px;height:32px;font-size:15px}
+  #back{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);font-size:0;display:grid;place-items:center;padding:0}
+  #back::before{content:'✕';font-size:14px;color:var(--paper)}
+  .buy{position:sticky;bottom:-14px;margin:0 -16px -14px;padding:8px 16px 12px;gap:8px;flex-direction:row;align-items:center;background:linear-gradient(rgba(19,14,11,.92),rgba(19,14,11,.99) 25%);border-top:1px solid var(--line);z-index:1}
+  .buy .price b{font-size:20px}.buy .price s{display:none}
+  .buy .actions{flex:1}.actions .btn{padding:9px 8px;font-size:12.5px}
+}
+@media (max-height:520px){
+  #title{padding:18px 28px;align-items:center}
+  .t-inner{gap:10px;max-width:560px}
+  #title h1{font-size:clamp(40px,11vh,64px)}
+  #title h1 small{margin-top:6px;font-size:13px}
+  .lead{font-size:14px;line-height:1.45}
+  .t-credit{margin-top:4px}
+  #title .btn{padding-top:10px;padding-bottom:10px}
+}
+@media (hover:none){.choice kbd{display:none}#hint .h-desk{display:none}#hint .h-touch{display:inline}}
+@keyframes fade{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.grain{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D-сцена бару Лісопилка"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<section id="title">
+  <div class="t-inner">
+    <p class="eyebrow">Varvar Brew · Київ · Старосільська, 1Е</p>
+    <h1>Лісопилка<small>бар броварні Varvar</small></h1>
+    <p class="lead">Заходь, сідай за стійку. Бармен Тарас покаже новинки й топові позиції з магазину Varvar, а кожну банку можна взяти й покрутити з усіх боків.</p>
+    <div class="t-row">
+      <button id="enter" class="btn primary" disabled>Розставляємо банки…</button>
+      <span class="hint-s" id="hintS">Зі звуком · миша або тач · клавіші 1–8, ←/→</span>
+    </div>
+    <p class="t-credit">Шрифти: e-Ukraine Head (Мінцифри, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · Zakon (<a href="https://mincult.gov.ua/zakon/" target="_blank" rel="noopener">Мінкульт</a>)</p>
+  </div>
+</section>
+<button id="skip" class="btn" hidden>Пропустити →</button>
+
+<header id="hud" hidden>
+  <div class="loc"><span class="dot"></span>Lisopylka <i>· Varvar Brew</i></div>
+  <div class="hud-r">
+    <div class="music-w">
+      <button id="radioTag" class="pill radio-tag" aria-haspopup="true" aria-expanded="false" title="Що грає в барі"><span class="eq"><i></i><i></i><i></i></span><span id="npShort">Радіо Прищепкін</span></button>
+      <div id="musicPop" class="music-pop" hidden>
+        <p class="mp-k">Зараз грає</p>
+        <p id="npTitle" class="mp-t">…</p>
+        <p id="npSub" class="mp-s"></p>
+        <div class="mp-opts" role="radiogroup" aria-label="Музика в барі">
+          <button class="mp-o" data-src="radio" role="radio"><b>Радіо Прищепкін</b><span>Наживо, українська музика</span></button>
+          <button class="mp-o" data-src="lounge" role="radio"><b>Музика бару</b><span>Лаунж-джаз, грає сам бар</span></button>
+        </div>
+      </div>
+    </div>
+    <button id="snd" class="icon-btn" aria-label="Вимкнути звук" title="Звук"></button>
+    <button id="tabBtn" class="pill" aria-label="Відкрити рахунок">Рахунок <b id="tabCount">0</b></button>
+  </div>
+</header>
+
+<div id="dialog" hidden>
+  <div class="who">Тарас <span>бармен</span></div>
+  <p id="dlgText" aria-live="polite"></p>
+  <div id="dlgChoices"></div>
+  <div id="dlgNext" hidden>▼</div>
+</div>
+
+<aside id="card" hidden aria-label="Товар">
+  <div class="badges" id="cBadges"></div>
+  <h2 id="cName"></h2>
+  <p id="cStyle"></p>
+  <div class="meta" id="cMeta"></div>
+  <p class="pitch" id="cPitch"></p>
+  <p class="desc" id="cDesc"></p>
+  <div class="photo"><img id="cImg" referrerpolicy="no-referrer" alt="" loading="lazy"><span>Фото з магазину<br>varvarbrew.com</span></div>
+  <button id="more" class="link">Детальніше ↓</button>
+  <div class="buy">
+    <div class="price"><b id="cPrice"></b><s id="cOld"></s></div>
+    <div class="actions">
+      <button id="cAdd" class="btn primary">+ У рахунок</button>
+      <a id="cLink" class="btn" target="_blank" rel="noopener">У магазин ↗</a>
+    </div>
+  </div>
+  <nav class="nav">
+    <button id="prev" aria-label="Попередній товар">←</button>
+    <span id="cIdx"></span>
+    <button id="next" aria-label="Наступний товар">→</button>
+  </nav>
+  <button id="back" class="link">← Повернутись до розмови <span style="opacity:.6">(Esc)</span></button>
+</aside>
+<div id="hint" hidden><span class="h-desk">Тягни, щоб крутити · колесо або щипок для зуму · подвійний клік скидає</span><span class="h-touch">Тягни пальцем, щоб крутити · щипок для зуму</span></div>
+
+<div id="tab" hidden>
+  <div class="tab-in" role="dialog" aria-label="Рахунок">
+    <header><h3>Рахунок</h3><button id="tabClose" aria-label="Закрити">×</button></header>
+    <ul id="tabList"></ul>
+    <footer>
+      <div class="total">Разом <b id="tabTotal">₴0</b></div>
+      <a class="btn primary" href="https://varvarbrew.com/magazyn" target="_blank" rel="noopener">Оформити на varvarbrew.com ↗</a>
+      <p class="small">Рахунок — це твій список із бару. Замовлення оформлюється в магазині броварні: кожна позиція відкривається своєю сторінкою. Доставка по Україні.</p>
+    </footer>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script src="assets/photos.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =====================================================================
+   DATA — асортимент з varvarbrew.com/magazyn (грудень 2026)
+   ===================================================================== */
+const IMG = 'https://varvarbrew.com/image/cache/catalog/products/';
+const SHOP = 'https://varvarbrew.com/products/';
+
+const CAN = {
+  kalamansi:{bg:'#f7d046',fg:'#1f4d2b',accent:'#e86a33',pattern:'dots',label:'KALAMANSI',sub:'DOUBLE BERLINER WEISSE'},
+  captain:{bg:'#2f6db5',fg:'#f3efe6',accent:'#9cc7ef',pattern:'waves',label:'CAPTAIN\nSALT',sub:'GOSE · SEA SALT'},
+  zerodark:{bg:'#1d1d22',fg:'#e9e2d4',accent:'#4b4b55',pattern:'stripes',label:'ZERO\nDARK',sub:'NON-ALCO · DARK'},
+  silver:{bg:'#c9ced4',fg:'#15171a',accent:'#9aa1a9',pattern:'rays',label:'SILVER',sub:'IBC 2025 MEDALIST'},
+  nc13:{bg:'#ee8a2e',fg:'#1d1d1b',accent:'#f6d7a0',pattern:'chevrons',label:'ZERO\nSTRESS',sub:'ДВІЖ × VARVAR · NC13'},
+};
+
+const P = {
+  muscat:{name:'12 Grapes Muscat',kind:'bottle',style:'Сухий ель з виноградом Мускат',abv:7.0,vol:'0.375 л',price:249,badges:['Новинка'],
+    slug:'pyvo-varvar-12-grapes-muscat-svitle-7-0-0-375l',img:'6863/6bce94a7-adf7-f111-a2d0-000d3ab942d3_0-300x300.webp',
+    c:{label:'#f1e3b5',fg:'#3b2a14',accent:'#c5862f',glass:'#4a2610',foil:'#c9a34a',series:'12 GRAPES SERIES',emblem:'grapes',name:'MUSCAT'},
+    desc:'Легкий сухий ель із виноградом Мускат, за характером близький до ігристого вина: зелений виноград, білий персик, мускатні ноти, жвава карбонізація й чистий сухий фініш.',
+    pitch:'Свіженьке з серії 12 Grapes. Ель, у який ми закинули мускатний виноград: пахне білим персиком, п’ється як сухе ігристе. Для тих, кому хочеться шампанського, а душа просить пива.'},
+  pinot:{name:'12 Grapes Pinot Gris',kind:'bottle',style:'Світлий ель з виноградом Піно Грі',abv:7.4,vol:'0.375 л',price:249,badges:['Новинка'],
+    slug:'pyvo-varvar-12-grapes-pinot-gris-svitle-7-4-0-375l',img:'6862/195187fe-acf7-f111-a2d0-000d3ab942d3_0-300x300.webp',
+    c:{label:'#2b2326',fg:'#f0c9c0',accent:'#d98c8c',glass:'#3a2218',foil:'#7a4a55',series:'12 GRAPES SERIES',emblem:'grapes',name:'PINOT\nGRIS'},
+    desc:'Ель із виноградом Піно Грі з рисами сухого білого вина: польові квіти, стигла груша, цитрусова цедра, легка мінеральність і сухий чистий фініш.',
+    pitch:'А це його брат-близнюк, тільки з Піно Грі. Груша, польові квіти, трохи мінеральності. Сомельє плачуть, пивовари задоволено кивають.'},
+  nisse:{name:'Brewhouse Nisse',kind:'can',style:'Темний пряний зимовий ель',abv:6.0,vol:'0.33 л',price:114,badges:['Новинка'],
+    slug:'pyvo-varvar-brewhouse-nisse-temne-6-0-0-33l',img:'6861/c01cfc7c-75f4-f111-84e9-000d3ab942d3_0-300x300.webp',
+    c:{bg:'#b85b63',fg:'#f6e9d6',accent:'#2f5d4a',pattern:'snow',label:'NISSE',sub:'BREWHOUSE · DARK SPICED ALE'},
+    desc:'Темний зігріваючий ель на насиченій солодовій основі: карамель, сухофрукти, апельсинова цедра й теплі прянощі, а цедра додає легкої терпкості.',
+    pitch:'Ніссе — скандинавський різдвяний гном, он він на банці. Темний пряний ель: карамель, сухофрукти, апельсинова цедра. По суті, глінтвейн, який вирішив стати пивом.'},
+  nc13:{name:'ДВІЖ × VARVAR Zero Stress',kind:'pack',style:'Безалкогольний Pale Ale · благодійний',abv:0.5,vol:'6 × 0.33 л',price:594,badges:['Новинка','Топ','Благодійне'],
+    slug:'pyvo-dvizh-varvar-blagodijnyj-b-a-zero-stress-6-banok-0-33l',img:'6833/f5c37c21-a79b-f111-b8dc-7c1e52fb2fa1_0-300x300.webp',
+    pack:{cans:Array(6).fill('nc13can'),ring:true},
+    desc:'Безалкогольний Pale Ale, зварений разом із Третім армійським корпусом і брендом «ДВІЖ». Кошти з кожної банки йдуть на потреби підрозділу ударних НРК NC13 3 ОШБр. Є також набори по 2 банки (₴198) і по 12 (₴1188).',
+    pitch:'Оце пиво з місією. Безалкогольний пейл ель разом із «ДВІЖ» і Третім армійським корпусом: гроші з кожної банки йдуть на підрозділ ударних наземних роботів NC13. П’єш і донатиш. Без градусів, з користю.'},
+  hoppy:{name:'Hoppy Party Box',kind:'box',style:'Адвент-календар: 11 банок + келих',abv:null,vol:'11 × 0.33 л',price:1998,badges:['Новинка'],
+    slug:'advent-kalendar-hoppy-party-box-11-banok-0-33l-kelyh',img:'6851/4e480c63-b7d6-f111-a05b-7ced8d72eb8f_0-300x300.webp',
+    box:{w:.32,h:.2,d:.22,design:'kraft',bg:'#c69a68',fg:'#1c1a17',accent:'#f2c230',accent2:'#f2c230',title:'HOPPY PARTY BOX'},
+    desc:'Подарунковий бокс у вигляді адвент-календаря: 11 сортів пива й лімітований подарунковий келих. Відкриваєш віконце, а там банка чогось смачного і побажання.',
+    pitch:'До свят лишилось всього нічого. Hoppy Party Box: адвент-календар на 11 віконець, за кожним банка й побажання, а на фінал лімітований келих. Його купують «у подарунок», а відкривають самі.'},
+  rusoriz:{name:'Spring Rusoriz',kind:'can',style:'Хефевайцен, пшеничне',abv:5.7,vol:'0.33 л',price:108,badges:['Хіт'],
+    slug:'pyvo-varvar-spring-rusoriz-svitle-5-7-0-33l',img:'6750/6d57ae46-6469-f111-a826-002248a25e87_0-300x300.webp',
+    c:{bg:'#bfe3e6',fg:'#1b2a33',accent:'#f2f0e6',pattern:'leaves',label:'SPRING\nRUSORIZ',sub:'HEFEWEIZEN'},
+    desc:'Класичний німецький хефевайцен: теплий м’який аромат з ефірними нотами банану й гвоздики, оксамитовий смак з делікатною пряністю.',
+    pitch:'Хіт сезону. Пшеничний хефевайцен по-німецьки: банан, гвоздика, оксамит. Розбирають швидше, ніж я встигаю протерти келих.'},
+  drye:{name:'d`RYE 2026',kind:'bottle',style:'Бочковий житній ель змішаного бродіння',abv:7.5,vol:'0.375 л',price:297,badges:['Новинка','Хіт'],
+    slug:'pyvo-varvar-d-rye-2026-svitle-7-5-0-375l',img:'6794/a3d9e798-078c-f111-ab10-7ced8d3fa4fd_0-300x300.png',
+    c:{label:'#d8c9a3',fg:'#2a2118',accent:'#7a5b2e',glass:'#33190b',foil:'#2a2118',series:'BARREL PROGRAM',emblem:'barrel',name:'d`RYE\n2026'},
+    desc:'Бочковий житній ель змішаного бродіння. Помірно кислий, з бретовою ароматикою (мочені яблука, груші, сіно) і ноткою житнього хліба. Фанковий і дуже цікавий.',
+    pitch:'Для тих, хто вже все пробував. Житній ель, що дозрів у бочці з дикими дріжджами: мочені яблука, сіно, житній хліб. Фанково. Етикетку доведеться перечитати.'},
+  mixerset:{name:'MixerSet',kind:'pack',style:'10 банок + келих Anniversary Glass',abv:null,vol:'10 × 0.33 л',price:1200,badges:['Хіт','Бестселер'],
+    slug:'pyvo-varvar-mixerset-10banok-0-33l-kelyh-anniversary-gla',img:'6595/575973d9-9d82-f111-ab0f-7c1e52fb2fa1_0-300x300.webp',
+    pack:{cans:['milk','ipanema','hoppylager','golden','samurai','blanche','citra','captain','rhapsody','zerostress'],cols:5,glass:true},
+    desc:'Набір із 10 постійних сортів Varvar і фірмового келиха. Для тих, хто вперше знайомиться з броварнею, або шукає подарунок пиволюбним друзям.',
+    pitch:'Не знаєш, з чого почати? MixerSet: десять наших постійних сортів і фірмовий келих. Бестселер, бо на питання «а яке у вас найкраще?» відповідає чесно: усі.'},
+  silver:{name:'6-pack SILVER',kind:'pack',style:'Срібні призери International Beer Challenge 2025',abv:null,vol:'6 × 0.33 л',price:654,badges:['Топ'],
+    slug:'pyvo-varvar-6-pack-silver-6-banok-0-33l',img:'6687/2b0353f9-1779-f011-b4cb-7ced8d2be4ba_0-300x300.png',
+    pack:{cans:['zerodark','kalamansi','captain','kalamansi','captain','blackbean'],medal:true},
+    desc:'Шість банок сортів, що взяли срібло International Beer Challenge 2025: безалкогольний портер Zero Stress Dark, Kalamansi Berliner Weisse, гозе Captain Salt з морською сіллю й імперський стаут Black Bean.',
+    pitch:'Набір медалістів. Чотири наші сорти взяли срібло на International Beer Challenge 2025 у Лондоні: Kalamansi, Captain Salt, Zero Stress Dark і Black Bean. Усі тут.'},
+  blanche:{name:'Blanche',kind:'can',style:'Бельгійський віт',abv:4.8,vol:'0.33 л',price:99,badges:[],
+    slug:'pyvo-varvar-blanche-svitle-4-8-0-33l',img:'6538/dc9c1edc-46b9-ef11-b8e8-000d3ab878fa_0-300x300.png',
+    c:{bg:'#f4f1e8',fg:'#1f3b73',accent:'#f0a23b',pattern:'dots',label:'BLANCHE',sub:'BELGIAN WIT'},
+    desc:'Ароматний літній віт у бельгійському стилі з апельсиновою цедрою та коріандром. Хміль Saaz.',
+    pitch:'Класика, що роками на кранах. Бельгійський віт з апельсиновою цедрою й коріандром. Легкий, як понеділок, якого не було.'},
+  golden:{name:'Golden Ale',kind:'can',style:'Міцний ель з українським коріандром',abv:6.9,vol:'0.33 л',price:108,badges:[],
+    slug:'pyvo-varvar-golden-ale-svitle-6-9-0-33l',img:'6542/bd26a03d-49b9-ef11-b8e8-000d3ab878fa_0-300x300.png',
+    c:{bg:'#e9b53a',fg:'#2a1b0b',accent:'#8c2f1c',pattern:'rays',label:'GOLDEN\nALE',sub:'UKRAINIAN CORIANDER'},
+    desc:'Солодкуватий, насичений, ароматний і міцний ель з українським коріандром. Аромат солодовий, фруктовий, тропічний.',
+    pitch:'Golden Ale: солодкуватий, насичений, з українським коріандром. Тропіки в аромі, 6.9 у міцності, тож не недооцінюй його.'},
+  milk:{name:'Milk Stout',kind:'can',style:'Молочний стаут',abv:6.0,vol:'0.33 л',price:108,badges:[],
+    slug:'pyvo-varvar-milk-stout-temne-6-0-0-33l',img:'6403/2ca056aa-49b9-ef11-b8e9-000d3adf95db_0-300x300.png',
+    c:{bg:'#1d1a1a',fg:'#f3e6d0',accent:'#b07a4c',pattern:'waves',label:'MILK\nSTOUT',sub:'LACTOSE · COFFEE · COCOA'},
+    desc:'Один із перших і найпопулярніших сортів: шоколадно-кавові ноти паленого солоду врівноважені солодкістю лактози, яка додає стауту кремовості.',
+    pitch:'Один з перших наших сортів і досі в топі. Шоколад, кава, а лактоза робить його кремовим. Десерт, який не треба жувати.'},
+  citra:{name:'Citra APA',kind:'can',style:'Монохмелева APA',abv:6.0,vol:'0.33 л',price:114,badges:[],
+    slug:'pyvo-varvar-citra-apa-svitle-6-0-0-33l',img:'6281/a999041c-46b9-ef11-b8e9-7c1e5236192e_0-300x300.png',
+    c:{bg:'#b9d66b',fg:'#173022',accent:'#f2c14e',pattern:'stripes',label:'CITRA\nAPA',sub:'SINGLE HOP PALE ALE'},
+    desc:'Дуже питка й хрустка монохмелева APA з ароматом грейпфрута, лайма й тропічних фруктів. Без зайвої гіркоти чи карамельної солодкості, суха й збалансована.',
+    pitch:'Один хміль, Citra, і все. Грейпфрут, лайм, тропіки, суха й хрустка. Хочеш відчути хміль, але без болю? Це воно.'},
+  ipanema:{name:'Ipanema IPA',kind:'can',style:'Вест-кост IPA',abv:5.3,vol:'0.33 л',price:114,badges:[],
+    slug:'pyvo-varvar-ipanema-ipa-svitle-5-3-0-33l',img:'6382/1e942c7c-4ab9-ef11-b8e9-7c1e5236192e_0-300x300.png',
+    c:{bg:'#2ba6a4',fg:'#fff4de',accent:'#f26b3a',pattern:'waves',label:'IPANEMA\nIPA',sub:'WEST COAST IPA'},
+    desc:'Класичний вест-кост IPA: чистий, сухий, з вираженою хмелевою гіркотою. В ароматі тропічні фрукти, цитруси й хвоя. Хмелі Cascade, Mosaic, Citra, Columbus і Willamette.',
+    pitch:'Ipanema: класичний вест-кост, сухий, чистий і гіркий, як правда. П’ять хмелів, тропіки й хвоя. Для хмелеголових.'},
+  kalamansi:{name:'Kalamansi',kind:'can',style:'Подвійний берлінер вайс',abv:5.3,vol:'0.33 л',price:114,badges:[],
+    slug:'pyvo-varvar-kalamansi-svitle-5-3-0-33l',img:'6384/41fbe35f-dcdf-ef11-8eea-7c1e52202989_0-300x300.png',
+    c:CAN.kalamansi,
+    desc:'Подвійний (за щільністю й міцністю) берлінер вайс: неймовірно освіжаючий і питкий, з вираженою цитрусовою кислинкою й легкою гірчинкою наприкінці.',
+    pitch:'Каламансі — це такий цитрус. А це кислий берлінер вайс з ним: неймовірно освіжає. І так, срібло International Beer Challenge — його.'},
+  carmine:{name:'Carmine 2026',kind:'bottle',style:'Кислий червоний ель з бочки',abv:7.9,vol:'0.375 л',price:297,badges:[],
+    slug:'pyvo-varvar-carmine-2026-temne-7-9-0-375l',img:'6742/54a5456f-7e18-f111-8342-000d3adccec1_0-300x300.png',
+    c:{label:'#7d1b2a',fg:'#f5e1c8',accent:'#d9a441',glass:'#2a120a',foil:'#7d1b2a',series:'BARREL PROGRAM',emblem:'barrel',name:'CARMINE\n2026'},
+    desc:'Кислий червоний ель за мотивами бельгійських фламандців: виразна кислинка, червоні ягоди й таніни, делікатний кавовий відтінок і легкий бальзамічний акцент.',
+    pitch:'Carmine — наша відповідь бельгійцям. Кислий червоний ель з бочки: ягоди, таніни, трохи кави й бальзаміку. Пиво для довгої розмови.'},
+  blackbean:{name:'Black Bean',kind:'can',style:'Імперський стаут з кокосом і бобами тонка',abv:11.0,vol:'0.33 л',price:186,badges:[],
+    slug:'pyvo-varvar-black-bean-temne-11-0-0-33l',img:'5796/af4fd0b4-11f5-ef11-be1f-000d3ab4b0bd_0-300x300.png',
+    c:{bg:'#0f0f12',fg:'#e8d3a8',accent:'#6b3b22',pattern:'dots',label:'BLACK\nBEAN',sub:'IMPERIAL STOUT · TONKA'},
+    desc:'Супернасичений імперський стаут із кокосом, какао й бобами тонка: до шоколадно-кавового букета додаються кориця, вишнева кісточка й ваніль.',
+    pitch:'Обережно: 11 градусів. Імперський стаут з кокосом, какао й бобами тонка. Пий повільно і бажано сидячи. Ти, до речі, сидиш. Молодець.'},
+  ogurke:{name:'O`Gurke',kind:'can',style:'Гозе з огірком і морською сіллю',abv:5.0,vol:'0.33 л',price:114,badges:[],
+    slug:'pyvo-varvar-o-gurke-svitle-5-0-0-33l',img:'6529/2acb65ea-5fe8-ef11-9341-000d3ada8384_0-300x300.png',
+    c:{bg:'#3e8e4e',fg:'#f3f7e8',accent:'#c7e36b',pattern:'dots',label:'O`GURKE',sub:'CUCUMBER GOSE'},
+    desc:'Легкий і хрусткий гозе з огірком і морською сіллю: трохи кислий, трохи солонуватий, дуже освіжаючий. Як розсіл, але пиво.',
+    pitch:'Ти просив здивувати. O`Gurke: гозе з огірком і морською сіллю. Кисле, солонувате, хрустке. Як розсіл, але пиво. Не питай, просто спробуй.'},
+  zerostress:{name:'Zero Stress',kind:'can',style:'Безалкогольне світле',abv:0.5,vol:'0.33 л',price:108,badges:[],
+    slug:'pyvo-varvar-zero-stress-svitle-0-5-0-33l',img:'6754/99eac1f1-49b9-ef11-b8e9-000d3adf95db_0-300x300.png',
+    c:{bg:'#e9eef2',fg:'#1f6fb2',accent:'#f2b134',pattern:'stripes',label:'ZERO\nSTRESS',sub:'NON-ALCOHOLIC · <0.5%'},
+    desc:'Безалкогольне світле пиво (до 0,5%) на випадки, коли завтра о сьомій ранку щось важливе.',
+    pitch:'За кермом чи завтра нарада о сьомій? Zero Stress: смак пива є, стресу нуль. Є ще темний і кислий варіанти.'},
+  glass:{name:'Anniversary Glass',kind:'glass',style:'Келих до 10-річчя Varvar Brew',abv:null,vol:'0.3 л',price:200,badges:[],
+    slug:'kelyh-anniversary-glass-0-3-l',img:'6674/d6e0689f-fd7c-f011-b4cb-7ced8d2be4ba_0-300x300.webp',
+    desc:'Брендований келих, випущений спеціально до 10-річчя Varvar Brew. Легкий і зручний, ідеальний для дегустацій та пива з характером.',
+    pitch:'Броварні десять років, тож ми випустили ювілейний келих. Легкий, зручний, і пиво в ньому, кажуть, смачніше. Наукою не доведено, але й не спростовано.'},
+  opener:{name:'Відкривачка VARVAR',kind:'opener',style:'Сталева, носиться як брелок',abv:null,vol:'8 × 4,5 см',price:200,badges:[],
+    slug:'vidkryvachka-varvar',img:'6111/191dfc6a-1af5-ef11-be1f-000d3ab4b0bd_0-300x300.webp',
+    desc:'Сувора, як і годиться варварам, сталева відкривачка. Завдяки купі отворів її можна носити як брелок на ключах і не загубити.',
+    pitch:'Сувора сталева відкривачка, як і належить варварам. Купа дірок, тож вішаєш на ключі й більше не відкриваєш пляшки зубами.'},
+};
+for (const [id,p] of Object.entries(P)) p.id = id;
+
+const TOPICS = {
+  new:{intro:'Свіжак, ще пахне варницею. Виставляю: бери, крути, роздивляйся з усіх боків.',ids:['muscat','pinot','nisse','nc13','hoppy']},
+  top:{intro:'Ось що в нас розлітається найшвидше: хіти, бестселер і набір медалістів.',ids:['rusoriz','drye','nc13','mixerset','silver']},
+  classic:{intro:'Класика — це те, що роками тримається на наших кранах. І не тому, що ми ліниві.',ids:['blanche','golden','milk','citra','ipanema']},
+  weird:{intro:'Здивувати? О, це я люблю. Тримай, тільки потім не кажи, що я не попереджав.',ids:['ogurke','kalamansi','carmine','blackbean','drye']},
+  zero:{intro:'Поважаю. Безалкогольна лінійка: до 0,5%, а смак на місці.',ids:['zerostress','nc13']},
+  gift:{intro:'Подарунки — це до мене. Ще ніхто не ображався, коли йому дарували пиво.',ids:['hoppy','mixerset','silver','glass','opener']},
+};
+const QUIZ = {
+  'light-easy':['blanche','rusoriz','citra'],'light-strong':['golden','muscat','drye'],'light-weird':['ogurke','kalamansi','pinot'],
+  'dark-easy':['milk','nisse'],'dark-strong':['blackbean','carmine'],'dark-weird':['carmine','nisse','blackbean'],
+};
+const MENU = [
+  {t:'Що нового зварили?',go:'new'},
+  {t:'Що зараз найкраще розбирають?',go:'top'},
+  {t:'Хочу щось класичне',go:'classic'},
+  {t:'Здивуй мене',go:'weird'},
+  {t:'Я сьогодні без градусів',go:'zero'},
+  {t:'Шукаю подарунок',go:'gift'},
+  {t:'Порадь щось під мене',go:'quiz'},
+  {t:'Покажи мій рахунок',go:'tab'},
+];
+const MENU_LINES = ['Ще щось показати?','Що далі, друже?','Кажи, чого душа просить.','Ну що, продовжимо дегустацію очима?'];
+
+/* =====================================================================
+   UTILS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const V3 = THREE.Vector3;
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const damp = (a,b,l,dt) => a+(b-a)*(1-Math.exp(-l*dt));
+const easeIO = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const isMobile = () => innerWidth <= 760;
+const HUD_H = 60; // top bar height on phones: keep the product clear of it
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   RENDERER
+   ===================================================================== */
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#090706');
+scene.fog = new THREE.FogExp2('#090706',0.04);
+const BASE_FOV = 50;
+// portrait screens: widen the vertical FOV until at least ~40° fit horizontally (capped to avoid fish-eye)
+const baseFov=()=>{const a=innerWidth/innerHeight,need=2*Math.atan(Math.tan(20*Math.PI/180)/a)*180/Math.PI;return Math.min(75,Math.max(BASE_FOV,need));};
+const camera = new THREE.PerspectiveCamera(BASE_FOV,innerWidth/innerHeight,0.02,60);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+scene.environmentIntensity = 0.32;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.55,0.6,0.97);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* =====================================================================
+   CANVAS TEXTURES
+   ===================================================================== */
+function canvasTex(w,h,draw,{repeat,srgb=true}={}){
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d'); draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);
+  if(srgb) t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=MAX_ANISO;
+  if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);}
+  return t;
+}
+function rep(tex,x,y){const t=tex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);t.needsUpdate=true;return t;}
+function setLS(g,v){try{g.letterSpacing=v;}catch(e){}}
+function fitFont(g,text,weight,family,maxW,maxSize,minSize=10){
+  let s=maxSize;
+  for(;s>minSize;s-=2){g.font=`${weight} ${s}px ${family}`;if(g.measureText(text).width<=maxW)break;}
+  return s;
+}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+
+function woodTex({hue=26,sat=38,light=24,planks=7,seed=1,size=1024,seams=true}={}){
+  const r=mulberry32(seed);
+  return canvasTex(size,size,(g,W,H)=>{
+    const pw=W/planks;
+    for(let i=0;i<planks;i++){
+      const l=light+(r()-.5)*9, hh=hue+(r()-.5)*7;
+      g.fillStyle=`hsl(${hh},${sat}%,${l}%)`; g.fillRect(i*pw,0,pw,H);
+      for(let k=0;k<70;k++){
+        const gx=i*pw+r()*pw; g.strokeStyle=`hsla(${hh},${sat}%,${l+(r()<.5?-9:7)}%,${.12+r()*.25})`;
+        g.lineWidth=.6+r()*2.4; g.beginPath();
+        const amp=2+r()*7,fr=.004+r()*.012,ph=r()*6;
+        for(let y=0;y<=H;y+=16){const xx=gx+Math.sin(y*fr+ph)*amp; y?g.lineTo(xx,y):g.moveTo(xx,y);}
+        g.stroke();
+      }
+      if(r()<.55){const kx=i*pw+pw*(.3+r()*.4),ky=r()*H;
+        for(let j=7;j>0;j--){g.strokeStyle=`hsla(${hh},${sat}%,${l-12}%,.35)`;g.lineWidth=1.4;g.beginPath();g.ellipse(kx,ky,j*3,j*8,0,0,7);g.stroke();}
+        g.fillStyle=`hsla(${hh},${sat}%,${l-16}%,.8)`;g.beginPath();g.ellipse(kx,ky,4,8,0,0,7);g.fill();}
+      if(seams){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(i*pw,0,3,H);g.fillRect(i*pw,r()*H,pw,3);}
+    }
+  });
+}
+function concreteTex(){
+  const r=mulberry32(11);
+  return canvasTex(1024,1024,(g,W,H)=>{
+    g.fillStyle='#34302d';g.fillRect(0,0,W,H);
+    for(let i=0;i<45;i++){g.fillStyle=`rgba(${r()<.5?0:90},${r()<.5?0:80},${r()<.5?0:70},${r()*.06})`;g.beginPath();g.arc(r()*W,r()*H,40+r()*160,0,7);g.fill();}
+    for(let i=0;i<14000;i++){const v=35+r()*50|0;g.fillStyle=`rgba(${v},${v-3},${v-7},${.12+r()*.3})`;const s=1+r()*2.5;g.fillRect(r()*W,r()*H,s,s);}
+    // sawdust flecks
+    for(let i=0;i<600;i++){g.fillStyle=`rgba(210,160,100,${.08+r()*.18})`;g.fillRect(r()*W,r()*H,1+r()*3,1+r()*1.5);}
+    g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=4;g.strokeRect(0,0,W,H);
+  },{repeat:[9,9]});
+}
+function plaidTex(){
+  const r=mulberry32(5);
+  return canvasTex(256,256,(g,W,H)=>{
+    g.fillStyle='#9e2320';g.fillRect(0,0,W,H);
+    g.fillStyle='rgba(12,8,8,.62)';g.fillRect(0,0,W/2,H);g.fillRect(0,0,W,H/2);
+    g.fillStyle='rgba(0,0,0,.25)';g.fillRect(W*.75-2,0,4,H);g.fillRect(0,H*.75-2,W,4);
+    for(let i=0;i<2500;i++){g.fillStyle=`rgba(${r()<.5?0:255},0,0,${r()*.08})`;g.fillRect(r()*W,r()*H,3,1);}
+  },{repeat:[3,3]});
+}
+function knitTex(){
+  return canvasTex(256,128,(g,W,H)=>{
+    g.fillStyle='#c9862a';g.fillRect(0,0,W,H);
+    for(let x=0;x<W;x+=8){g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x,0,3,H);g.fillStyle='rgba(255,230,180,.12)';g.fillRect(x+4,0,2,H);}
+  },{repeat:[6,2]});
+}
+function apronTex(){
+  const r=mulberry32(9);
+  return canvasTex(512,512,(g,W,H)=>{
+    g.fillStyle='#6a3f24';g.fillRect(0,0,W,H);
+    for(let i=0;i<6000;i++){g.fillStyle=`rgba(${r()<.5?0:255},${r()<.5?0:200},${r()<.5?0:150},${r()*.05})`;g.fillRect(r()*W,r()*H,2,2);}
+    g.setLineDash([10,8]);g.strokeStyle='rgba(243,233,215,.55)';g.lineWidth=3;g.strokeRect(22,22,W-44,H-44);g.setLineDash([]);
+    // pocket
+    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(150,300,212,130);
+    g.fillStyle='rgba(243,233,215,.85)';g.font='800 120px eUkraineHead';g.textAlign='center';g.textBaseline='middle';g.fillText('V',W/2,190);
+    g.font='800 26px eUkraineHead';setLS(g,'6px');g.fillText('VARVAR',W/2,270);
+  });
+}
+function logEndTex(){
+  return canvasTex(256,256,(g,W,H)=>{
+    const r=mulberry32(4);
+    g.fillStyle='#4a2e18';g.beginPath();g.arc(128,128,128,0,7);g.fill();
+    g.fillStyle='#d8b07a';g.beginPath();g.arc(128,128,112,0,7);g.fill();
+    for(let i=1;i<22;i++){g.strokeStyle=`rgba(120,70,30,${.25+r()*.3})`;g.lineWidth=1+r()*2;g.beginPath();g.arc(128+r()*3,128+r()*3,i*5+r()*2,0,7);g.stroke();}
+    g.strokeStyle='rgba(60,30,10,.5)';g.lineWidth=2;for(let i=0;i<3;i++){const a=r()*7;g.beginPath();g.moveTo(128,128);g.lineTo(128+Math.cos(a)*100,128+Math.sin(a)*100);g.stroke();}
+  });
+}
+function barkTex(){
+  const r=mulberry32(8);
+  return canvasTex(256,256,(g,W,H)=>{
+    g.fillStyle='#3b2615';g.fillRect(0,0,W,H);
+    for(let i=0;i<140;i++){g.strokeStyle=`rgba(${r()<.5?10:110},${r()<.5?5:80},${r()<.5?0:50},${.3+r()*.4})`;g.lineWidth=2+r()*5;const x=r()*W;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+r()*20-10,H*.3,x+r()*20-10,H*.7,x+r()*10-5,H);g.stroke();}
+  },{repeat:[2,1]});
+}
+function dotTex(){
+  return canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
+}
+
+/* ---------- label patterns ---------- */
+function drawPattern(g,type,x0,y0,w,h,color,alpha,r){
+  g.save();g.beginPath();g.rect(x0,y0,w,h);g.clip();g.globalAlpha=alpha;g.fillStyle=color;g.strokeStyle=color;
+  if(type==='dots'){let row=0;for(let y=y0;y<y0+h+34;y+=34,row++)for(let x=x0+(row%2)*17;x<x0+w+34;x+=34){g.beginPath();g.arc(x,y,7,0,7);g.fill();}}
+  else if(type==='stripes'){g.lineWidth=18;for(let x=x0-h;x<x0+w+h;x+=52){g.beginPath();g.moveTo(x,y0+h);g.lineTo(x+h,y0);g.stroke();}}
+  else if(type==='waves'){g.lineWidth=8;for(let y=y0;y<y0+h+40;y+=34){g.beginPath();for(let x=x0;x<=x0+w;x+=8){const yy=y+Math.sin(x*.03)*10;x===x0?g.moveTo(x,yy):g.lineTo(x,yy);}g.stroke();}}
+  else if(type==='rays'){for(const cx of [x0+w*.25,x0+w*.75]){const cy=y0+h*.5;for(let a=0;a<Math.PI*2;a+=Math.PI/14){g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,w,a,a+Math.PI/28);g.closePath();g.fill();}}}
+  else if(type==='chevrons'){g.lineWidth=14;for(let y=y0-40;y<y0+h+40;y+=44){g.beginPath();let k=0;for(let x=x0;x<=x0+w+40;x+=40,k++)g.lineTo(x,y+(k%2?18:0));g.stroke();}}
+  else if(type==='leaves'){for(let i=0;i<70;i++){const x=x0+r()*w,y=y0+r()*h,s=10+r()*24;g.save();g.translate(x,y);g.rotate(r()*6);g.beginPath();g.ellipse(0,0,s,s*.42,0,0,7);g.fill();g.restore();}}
+  else if(type==='snow'){for(let i=0;i<150;i++){g.beginPath();g.arc(x0+r()*w,y0+r()*h,2+r()*5,0,7);g.fill();}}
+  g.restore();
+}
+
+function canLabelTex(c,key){
+  const r=mulberry32(hash(key));
+  return canvasTex(1024,512,(g,W,H)=>{
+    g.fillStyle=c.bg;g.fillRect(0,0,W,H);
+    drawPattern(g,c.pattern,0,0,W,H,c.accent,.3,r);
+    // bands
+    g.fillStyle=c.fg;g.fillRect(0,0,W,40);g.fillRect(0,H-40,W,40);
+    g.fillStyle=c.bg;g.textAlign='center';g.textBaseline='middle';g.font='800 20px eUkraineHead';setLS(g,'5px');
+    for(let x=128;x<W;x+=256)g.fillText('VARVAR BREW',x,21);
+    g.font='600 18px Zakon';setLS(g,'4px');
+    for(let x=0;x<W;x+=512)g.fillText('KYIV · UKRAINE · 0.33 L',x+256,H-20);
+    setLS(g,'0px');
+    // front panel
+    const fx=W/2;
+    g.fillStyle=c.bg;g.globalAlpha=.9;rr(g,fx-170,92,340,330,26);g.fill();g.globalAlpha=1;
+    g.strokeStyle=c.fg;g.lineWidth=3;rr(g,fx-160,102,320,310,20);g.stroke();
+    g.fillStyle=c.fg;
+    const lines=c.label.split('\n');
+    const size=Math.min(...lines.map(l=>fitFont(g,l,800,'eUkraineHead',280,lines.length>1?80:90)));
+    g.font=`800 ${size}px eUkraineHead`;
+    const lh=size*1.02, top=250-(lines.length-1)*lh/2-12;
+    lines.forEach((l,i)=>g.fillText(l,fx,top+i*lh));
+    fitFont(g,c.sub,600,'Zakon',280,20);g.fillText(c.sub,fx,350);
+    g.beginPath();g.arc(fx,384,0,0,0);
+    // abv pill
+    // back: barcode + text
+    g.fillStyle=c.fg;
+    for(let x=0,bx=110;x<70;){const w=1+Math.floor(r()*4);g.fillRect(bx+x,330,w,70);x+=w+1+Math.floor(r()*3);}
+    g.font='600 15px Zakon';g.textAlign='left';
+    ['Пиво · Varvar Brew','Зварено в Києві','Зберігати в прохолоді','Lisopylka edition'].forEach((t,i)=>g.fillText(t,60,140+i*26));
+    g.textAlign='center';g.font='800 64px eUkraineHead';g.globalAlpha=.9;g.fillText('V',W-120,240);g.globalAlpha=1;
+  });
+}
+function bottleLabelTex(p){
+  const c=p.c, r=mulberry32(hash(p.id));
+  return canvasTex(768,800,(g,W,H)=>{
+    g.fillStyle=c.label;g.fillRect(0,0,W,H);
+    for(let i=0;i<5000;i++){g.fillStyle=`rgba(0,0,0,${r()*.05})`;g.fillRect(r()*W,r()*H,2,2);}
+    g.strokeStyle=c.fg;g.globalAlpha=.75;g.lineWidth=3;g.strokeRect(24,24,W-48,H-48);g.lineWidth=1.5;g.strokeRect(36,36,W-72,H-72);g.globalAlpha=1;
+    g.fillStyle=c.fg;g.textAlign='center';g.textBaseline='middle';
+    g.font='800 26px eUkraineHead';setLS(g,'8px');g.fillText('VARVAR BREW',W/2,88);
+    g.font='600 18px Zakon';setLS(g,'6px');g.fillStyle=c.accent;g.fillText(c.series,W/2,124);setLS(g,'0px');
+    // emblem
+    const ex=W/2,ey=250;g.strokeStyle=c.fg;g.lineWidth=3;g.beginPath();g.arc(ex,ey,82,0,7);g.stroke();
+    if(c.emblem==='grapes'){
+      g.fillStyle=c.accent;const pts=[[0,-40],[-22,-40],[22,-40],[-11,-20],[11,-20],[-33,-20],[33,-20],[0,0],[-22,0],[22,0],[-11,20],[11,20],[0,40]];
+      pts.forEach(([x,y])=>{g.beginPath();g.arc(ex+x,ey+y+8,12,0,7);g.fill();});
+      g.fillStyle=c.fg;g.beginPath();g.ellipse(ex+24,ey-50,22,10,-.5,0,7);g.fill();g.fillRect(ex-2,ey-66,4,24);
+    } else {
+      g.strokeStyle=c.accent;g.lineWidth=5;g.beginPath();g.ellipse(ex,ey,48,58,0,0,7);g.stroke();
+      [-30,0,30].forEach(y=>{g.beginPath();g.moveTo(ex-46+Math.abs(y)*.25,ey+y);g.lineTo(ex+46-Math.abs(y)*.25,ey+y);g.stroke();});
+      g.fillStyle=c.fg;g.font='800 30px eUkraineHead';g.fillText('V',ex,ey+2);
+    }
+    g.fillStyle=c.fg;
+    const lines=c.name.split('\n');
+    const size=Math.min(...lines.map(l=>fitFont(g,l,800,'eUkraineHead',600,lines.length>1?92:104)));
+    g.font=`800 ${size}px eUkraineHead`;
+    lines.forEach((l,i)=>g.fillText(l,W/2,440+i*size*1.04-(lines.length-1)*size*.3));
+    g.font='600 24px Zakon';g.fillStyle=c.accent;fitFont(g,p.style.toUpperCase(),600,'Zakon',620,24);g.fillText(p.style.toUpperCase(),W/2,620);
+    g.fillStyle=c.fg;g.font='800 30px eUkraineHead';g.fillText(`${p.abv.toFixed(1)}% · 0.375 L`,W/2,690);
+    g.font='500 18px Zakon';setLS(g,'4px');g.fillText('KYIV · UKRAINE',W/2,738);
+  });
+}
+
+/* =====================================================================
+   MATERIALS
+   ===================================================================== */
+const std = (color,rough=.8,metal=0,extra={}) => new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra});
+const M = {};
+function buildMaterials(){
+  const wall = woodTex({hue:24,sat:32,light:19,seed:3});
+  M.wallBack = new THREE.MeshStandardMaterial({map:rep(wall,9,1),roughness:.85});
+  M.wallSide = new THREE.MeshStandardMaterial({map:rep(wall,7,1),roughness:.85});
+  M.wallFront = new THREE.MeshStandardMaterial({map:rep(wall,4,1),roughness:.85});
+  const ceil = woodTex({hue:22,sat:25,light:11,seed:6});
+  M.ceil = new THREE.MeshStandardMaterial({map:rep(ceil,8,6),roughness:.95});
+  M.floor = new THREE.MeshStandardMaterial({map:concreteTex(),roughness:.78});
+  const front = woodTex({hue:30,sat:42,light:30,planks:8,seed:12});
+  M.barFront = new THREE.MeshStandardMaterial({map:rep(front,6,1),roughness:.7});
+  const top = woodTex({hue:28,sat:48,light:34,planks:5,seed:21,seams:false});
+  top.rotation=Math.PI/2;top.center.set(.5,.5);
+  M.barTop = new THREE.MeshPhysicalMaterial({map:rep(top,1,3),roughness:.5,clearcoat:.45,clearcoatRoughness:.35});
+  M.barTop.map.rotation=Math.PI/2;
+  M.wood = new THREE.MeshStandardMaterial({map:rep(front,1,1),roughness:.65});
+  M.darkWood = new THREE.MeshStandardMaterial({map:rep(ceil,1,1),roughness:.8});
+  M.exterior = std('#191412',.95);
+  M.black = std('#141110',.6,.4);
+  M.brass = std('#b88a4a',.3,1);
+  M.steel = std('#b9bec4',.3,1);
+  M.chrome = std('#e3e6ea',.15,1);
+  M.cardboard = std('#a07850',.95);
+  M.bark = new THREE.MeshStandardMaterial({map:barkTex(),roughness:1});
+  M.logEnd = new THREE.MeshStandardMaterial({map:logEndTex(),roughness:.9});
+  M.bulb = new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,1.9,.9)});
+  M.led = new THREE.MeshBasicMaterial({color:new THREE.Color(3,1.7,.8)});
+  M.glassClear = new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:.05,metalness:0,transparent:true,opacity:.22,envMapIntensity:2,depthWrite:false});
+  M.foam = std('#f4ead8',1);
+}
+
+/* =====================================================================
+   PRODUCT MODELS
+   ===================================================================== */
+const K = 1.5; // display scale vs real size
+const canTexCache = {};
+function canProfile(){return [[0,.003],[.022,0],[.028,.001],[.031,.004],[.033,.011],[.033,.103],[.0315,.108],[.029,.112],[.0287,.1148],[.0296,.1155],[.0286,.1162],[.027,.1134],[0,.113]].map(p=>new THREE.Vector2(p[0],p[1]));}
+function bottleProfile(){return [[0,.003],[.024,0],[.034,.004],[.036,.012],[.036,.165],[.033,.186],[.025,.205],[.017,.222],[.0145,.238],[.0145,.262],[.0162,.265],[.0162,.275],[.0135,.276],[0,.276]].map(p=>new THREE.Vector2(p[0],p[1]));}
+
+function makeCanMesh(canCfg,key){
+  const g=new THREE.Group();
+  const metal=new THREE.MeshStandardMaterial({color:'#d4d8dd',metalness:1,roughness:.34});
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(canProfile(),48),metal));
+  if(!canTexCache[key]) canTexCache[key]=canLabelTex(canCfg,key);
+  const label=new THREE.Mesh(new THREE.CylinderGeometry(.0332,.0332,.092,64,1,true,-Math.PI,Math.PI*2),
+    new THREE.MeshStandardMaterial({map:canTexCache[key],metalness:.35,roughness:.36}));
+  label.position.y=.011+.046; g.add(label);
+  const tab=new THREE.Mesh(new THREE.BoxGeometry(.012,.0012,.019),metal);tab.position.set(0,.1152,.005);g.add(tab);
+  return g;
+}
+function makeBottle(p){
+  const c=p.c,g=new THREE.Group();
+  const glass=new THREE.MeshPhysicalMaterial({color:c.glass,roughness:.08,metalness:.1,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:2.2});
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(bottleProfile(),48),glass));
+  const foilPts=[[.0152,.224],[.0152,.262],[.0168,.2655],[.0168,.2765],[.014,.2775],[0,.2775]].map(q=>new THREE.Vector2(q[0],q[1]));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(foilPts,32),std(c.foil,.35,.85)));
+  const label=new THREE.Mesh(new THREE.CylinderGeometry(.0363,.0363,.1,64,1,true,-1.25,2.5),
+    new THREE.MeshStandardMaterial({map:bottleLabelTex(p),roughness:.75}));
+  label.position.y=.088;g.add(label);
+  const back=new THREE.Mesh(new THREE.CylinderGeometry(.0363,.0363,.05,48,1,true,Math.PI-.7,1.4),std(c.label,.8));
+  back.position.y=.07;g.add(back);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.0156,.0164,.014,32,1,true),std(c.accent,.6,.2));
+  neck.position.y=.231;g.add(neck);
+  return g;
+}
+function boxFaceTex(cfg,face,W,H){
+  const r=mulberry32(hash(cfg.title+face));
+  return canvasTex(W,H,(g)=>{
+    g.fillStyle=cfg.bg;g.fillRect(0,0,W,H);
+    g.textAlign='center';g.textBaseline='middle';
+    if(cfg.design==='advent'){
+      drawPattern(g,'snow',0,0,W,H,'#ffffff',.18,r);
+      if(face==='front'){
+        g.fillStyle=cfg.fg;g.font='800 56px eUkraineHead';fitFont(g,cfg.title,800,'eUkraineHead',W-120,60);g.fillText(cfg.title,W/2,92);
+        g.font='600 22px Zakon';setLS(g,'6px');g.fillStyle=cfg.accent;g.fillText('VARVAR BREW · ADVENT',W/2,146);setLS(g,'0px');
+        const cols=4,rows=3,cw=(W-120)/cols,ch=(H-240)/rows;
+        let n=1;
+        for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+          const X=60+x*cw+8,Y=190+y*ch+8,w=cw-16,h=ch-16;
+          g.fillStyle=[cfg.accent,cfg.accent2,'#f3e9d7'][(x+y)%3];rr(g,X,Y,w,h,14);g.fill();
+          g.strokeStyle='rgba(0,0,0,.3)';g.setLineDash([8,6]);g.lineWidth=3;rr(g,X+8,Y+8,w-16,h-16,10);g.stroke();g.setLineDash([]);
+          g.fillStyle='#1f1a16';
+          if(n<=11){g.font='800 58px eUkraineHead';g.fillText(String(n),X+w/2,Y+h/2+4);}
+          else {g.font='800 22px eUkraineHead';g.fillText('КЕЛИХ',X+w/2,Y+h/2-10);g.font='800 36px eUkraineHead';g.fillText('★',X+w/2,Y+h/2+24);}
+          n++;
+        }
+      } else {
+        g.fillStyle=cfg.accent;g.font='800 40px eUkraineHead';g.fillText(face==='top'?'HOPPY PARTY':'VARVAR',W/2,H/2);
+      }
+    } else if(cfg.design==='mixer'){
+      drawPattern(g,'dots',0,0,W,H,'#000000',.12,r);
+      if(face==='front'){
+        g.fillStyle=cfg.fg;const lines=cfg.title.split('\n');g.font='800 150px eUkraineHead';
+        lines.forEach((l,i)=>g.fillText(l,W*.36,160+i*150));
+        g.font='600 26px Zakon';g.textAlign='left';g.fillText('10 банок + келих Anniversary Glass',60,H-170);
+        g.font='800 22px eUkraineHead';setLS(g,'6px');g.fillText('VARVAR BREW',60,H-120);setLS(g,'0px');
+        const cols=['#e9b53a','#1d1a1a','#bfe3e6','#2ba6a4','#b9d66b','#f7d046','#f4f1e8','#3e8e4e','#b85b63','#2f6db5'];
+        cols.forEach((col,i)=>{const x=W-410+(i%5)*76,y=150+Math.floor(i/5)*190;g.fillStyle='#14100d';rr(g,x-3,y-3,62,156,14);g.fill();g.fillStyle=col;rr(g,x,y,56,150,12);g.fill();});
+        g.textAlign='center';
+      } else {g.fillStyle=cfg.fg;g.font='800 64px eUkraineHead';g.fillText(face==='top'?'MIXER SET':'VARVAR',W/2,H/2);}
+    } else if(cfg.design==='kraft'){
+      for(let i=0;i<9000;i++){g.fillStyle=`rgba(${r()<.5?60:255},${r()<.5?35:220},${r()<.5?10:170},${r()*.08})`;g.fillRect(r()*W,r()*H,1+r()*6,1);}
+      const hop=(x,y,s,rot)=>{g.save();g.translate(x,y);g.rotate(rot);
+        for(let k=0;k<7;k++){const yy=-s*.9+k*s*.28,ww=s*(.5+Math.sin(k/6*Math.PI)*.5);g.fillStyle=k%2?'#3d7a2e':'#5c9a3c';g.strokeStyle='#1d3d15';g.lineWidth=3;
+          g.beginPath();g.ellipse(0,yy,ww*.55,s*.22,0,0,Math.PI*2);g.fill();g.stroke();}
+        g.restore();};
+      const leaf=(x,y,s,rot)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle='#2f6a25';g.strokeStyle='#14300f';g.lineWidth=3;
+        g.beginPath();g.moveTo(0,0);for(let k=0;k<=5;k++){const a=-Math.PI/2+(k-2.5)*.55;g.lineTo(Math.cos(a)*s*(k%2?1:.55),Math.sin(a)*s*(k%2?1:.55));}g.closePath();g.fill();g.stroke();g.restore();};
+      const numbers=n=>{const pos=[];for(let i=1;i<=n;i++){let x,y,t=0;do{x=60+r()*(W-120);y=60+r()*(H-120);t++;}while(t<40&&pos.some(p=>Math.hypot(p[0]-x,p[1]-y)<150));pos.push([x,y]);
+        g.setLineDash([9,7]);g.strokeStyle='rgba(28,26,23,.55)';g.lineWidth=3;g.beginPath();g.arc(x,y,58,0,7);g.stroke();g.setLineDash([]);
+        g.fillStyle='#1c1a17';g.font='800 54px eUkraineHead';g.fillText(String(i),x,y+3);}};
+      if(face==='front'){
+        for(let i=0;i<5;i++)leaf(60+i*90,H-40-r()*80,70+r()*30,r()*6);
+        hop(110,H-170,90,-.4);hop(250,H-120,70,.3);hop(W-120,150,80,.5);leaf(W-60,90,80,1);
+        g.fillStyle='#1c1a17';g.font='800 210px eUkraineHead';setLS(g,'-4px');g.fillText('VARVAR',W/2+40,H*.47);setLS(g,'0px');
+        g.font='600 30px Zakon';setLS(g,'10px');g.fillText('HOPPY PARTY BOX · ADVENT',W/2+40,H*.47+140);setLS(g,'0px');
+      } else if(face==='top'){
+        numbers(12);
+      } else {
+        hop(W*.3,H*.5,80,.2);leaf(W*.55,H*.35,70,2);leaf(W*.7,H*.65,60,4);
+        g.fillStyle='#1c1a17';g.font='800 64px eUkraineHead';g.save();g.translate(W*.78,H/2);g.rotate(-Math.PI/2);g.fillText('VARVAR',0,0);g.restore();
+      }
+    } else if(cfg.design==='sleeve'){
+      const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#aab0b7');gr.addColorStop(.5,'#eef1f4');gr.addColorStop(1,'#aab0b7');g.fillStyle=gr;g.fillRect(0,0,W,H);
+      g.fillStyle=cfg.fg;
+      if(face==='front'||face==='back'){
+        const lines=cfg.title.split('\n');g.font='800 110px eUkraineHead';
+        g.textAlign='left';lines.forEach((l,i)=>g.fillText(l,70,H*.36+i*110));
+        g.font='600 22px Zakon';setLS(g,'3px');g.fillText(cfg.sub,72,H-60);setLS(g,'0px');
+        g.textAlign='center';
+        const mx=W-190,my=H*.46;g.fillStyle='#9aa1a9';g.beginPath();g.arc(mx,my,110,0,7);g.fill();g.fillStyle='#e7eaee';g.beginPath();g.arc(mx,my,92,0,7);g.fill();
+        g.fillStyle=cfg.fg;g.font='800 30px eUkraineHead';g.fillText('SILVER',mx,my-14);g.font='800 46px eUkraineHead';g.fillText('×4',mx,my+30);
+      } else {g.font='800 48px eUkraineHead';g.fillText('VARVAR',W/2,H/2);}
+    }
+  });
+}
+function makeBox(p){
+  const b=p.box,g=new THREE.Group();
+  const geo=new THREE.BoxGeometry(b.w,b.h,b.d);
+  const mk=(face,W,H)=>new THREE.MeshStandardMaterial({map:boxFaceTex(b,face,W,H),roughness:.6});
+  const side=mk('side',512,512),top=mk('top',1024,512);
+  const mats=[side,side,top,new THREE.MeshStandardMaterial({color:b.bg,roughness:.9}),mk('front',1024,768),mk('back',1024,768)];
+  const m=new THREE.Mesh(geo,mats);m.position.y=b.h/2;g.add(m);
+  // ribbon
+  const rib=std(b.accent2||'#14100d',.45,.1);
+  const r1=new THREE.Mesh(new THREE.BoxGeometry(.03,b.h+.002,b.d+.002),rib);r1.position.set(b.w*.36,b.h/2,0);g.add(r1);
+  const r2=new THREE.Mesh(new THREE.BoxGeometry(.03,.002,b.d+.002),rib);r2.position.set(b.w*.36,b.h+.001,0);g.add(r2);
+  return g;
+}
+/* ---------- photo-based models (cutouts from varvarbrew.com) ---------- */
+const PH = window.VARVAR_PHOTOS || {};
+const photoImg = {};
+function loadPhotos(){
+  return Promise.all(Object.entries(PH).map(([k,src])=>new Promise(res=>{const im=new Image();im.onload=()=>{photoImg[k]=im;res();};im.onerror=()=>res();im.src=src;})));
+}
+const photoCache = {};
+function photoData(key){
+  if(photoCache[key]) return photoCache[key];
+  const im=photoImg[key],W=im.naturalWidth,H=im.naturalHeight;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,W,H).data;
+  const L=new Float32Array(H),R=new Float32Array(H);
+  for(let y=0;y<H;y++){let l=-1,r=-1;const o=y*W*4;for(let x=0;x<W;x++){if(d[o+x*4+3]>110){if(l<0)l=x;r=x;}}L[y]=l;R[y]=r;}
+  // fill empty rows from nearest valid row
+  for(let y=1;y<H;y++)if(L[y]<0&&L[y-1]>=0){L[y]=L[y-1];R[y]=R[y-1];}
+  for(let y=H-2;y>=0;y--)if(L[y]<0&&L[y+1]>=0){L[y]=L[y+1];R[y]=R[y+1];}
+  return photoCache[key]={W,H,d,L,R};
+}
+// Builds a lathe whose silhouette is traced from the photo, and wraps the photo around its front half.
+const latheCache = {};
+function photoLathe(key,realH,{bottle=false}={}){
+  if(!latheCache[key]){
+    const {W,H,d,L,R}=photoData(key);
+    const hw=y=>{const r=Math.round(clamp(y,0,H-1));return (R[r]-L[r]+1)/2;};
+    const N=110,pts=[new THREE.Vector2(0,0)];
+    for(let i=0;i<=N;i++){const t=i/N,row=(1-t)*(H-1);const w=(hw(row-1.5)+hw(row)+hw(row+1.5))/3;pts.push(new THREE.Vector2(Math.max(.0004,w/H*realH),t*realH));}
+    pts.push(new THREE.Vector2(0,realH));
+    const geo=new THREE.LatheGeometry(pts,80,-Math.PI,Math.PI*2);
+    const pos=geo.attributes.position,uv=geo.attributes.uv;
+    for(let i=0;i<pos.count;i++)uv.setY(i,clamp(pos.getY(i)/realH,.001,.999));
+    // texture: front half = photo (un-projected), back half = side colour of each row
+    const TW=1024,TH=H,tc=document.createElement('canvas');tc.width=TW;tc.height=TH;
+    const tg=tc.getContext('2d'),out=tg.createImageData(TW,TH),o=out.data;
+    const px=(x,y)=>(y*W+clamp(Math.round(x),0,W-1))*4;
+    // each half of the lathe shows the photo (front label + the same art wrapping round the back)
+    for(let y=0;y<TH;y++){
+      const l=L[y],r=R[y],cx=(l+r)/2,h=(r-l)/2*.975;
+      for(let x=0;x<TW;x++){
+        let phi=-Math.PI+(x+.5)/TW*Math.PI*2;
+        if(phi>Math.PI/2)phi-=Math.PI;else if(phi<-Math.PI/2)phi+=Math.PI;
+        const i=px(cx+Math.sin(phi)*h,y),oi=(y*TW+x)*4;
+        o[oi]=d[i];o[oi+1]=d[i+1];o[oi+2]=d[i+2];o[oi+3]=255;
+      }
+    }
+    tg.putImageData(out,0,0);
+    const tex=new THREE.CanvasTexture(tc);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=MAX_ANISO;
+    const mat=bottle
+      ?new THREE.MeshPhysicalMaterial({map:tex,roughness:.16,metalness:.05,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.4,emissiveMap:tex,emissive:'#ffffff',emissiveIntensity:.12})
+      :new THREE.MeshStandardMaterial({map:tex,metalness:.3,roughness:.36,envMapIntensity:1.2,emissiveMap:tex,emissive:'#ffffff',emissiveIntensity:.14});
+    latheCache[key]={geo,mat};
+  }
+  const {geo,mat}=latheCache[key],g=new THREE.Group();
+  g.add(new THREE.Mesh(geo,mat));
+  if(!bottle){const tab=new THREE.Mesh(new THREE.BoxGeometry(.011,.0012,.018),new THREE.MeshStandardMaterial({color:'#d4d8dd',metalness:1,roughness:.3}));tab.position.set(0,realH-.0035,.004);g.add(tab);}
+  return g;
+}
+const CAN_H=.146, BOTTLE_H=.25;
+function makeCanAny(key){
+  if(photoImg[key])return photoLathe(key,CAN_H);
+  return makeCanMesh(CAN[key]||P[key].c,key);
+}
+function cutoutPlane(key,width,{metal=.85,rough=.32,layers=1,thick=0,edge='#80848a'}={}){
+  const im=photoImg[key],tex=new THREE.Texture(im);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=MAX_ANISO;tex.needsUpdate=true;
+  const h=width*im.naturalHeight/im.naturalWidth,g=new THREE.Group(),geo=new THREE.PlaneGeometry(width,h);
+  const face=new THREE.MeshStandardMaterial({map:tex,alphaTest:.5,metalness:metal,roughness:rough,side:THREE.DoubleSide});
+  const side=new THREE.MeshStandardMaterial({map:tex,color:edge,alphaTest:.5,metalness:.9,roughness:.4,side:THREE.DoubleSide});
+  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:.5});
+  for(let i=0;i<layers;i++){
+    const z=layers>1?-thick/2+thick*i/(layers-1):0;
+    const m=new THREE.Mesh(geo,(i===0||i===layers-1)?face:side);m.position.z=z;m.customDepthMaterial=depth;g.add(m);
+  }
+  return g;
+}
+function makeOpenerPhoto(){const g=cutoutPlane('opener',.07,{layers:9,thick:.003});g.position.y=.07*photoImg.opener.naturalHeight/photoImg.opener.naturalWidth/2;return g;}
+function makePack(p){
+  const g=new THREE.Group(),keys=p.pack.cans,cols=p.pack.cols||3,rows=Math.ceil(keys.length/cols);
+  const first=makeCanAny(keys[0]),bb=new THREE.Box3().setFromObject(first),sp=(bb.max.x-bb.min.x)+.004,top=bb.max.y;
+  keys.forEach((k,i)=>{
+    const c=i?makeCanAny(k):first,row=Math.floor(i/cols),col=i%cols;
+    const stagger=(rows>1&&row<rows-1)?sp*.5:0;
+    c.position.set((col-(cols-1)/2)*sp+stagger-(rows>1?sp*.25:0),0,(row-(rows-1)/2)*sp);g.add(c);
+  });
+  if(p.pack.ring){
+    const ring=new THREE.Mesh(new THREE.BoxGeometry(sp*cols+sp*.5,.003,sp*rows),new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:.3,transparent:true,opacity:.4,depthWrite:false}));
+    ring.position.y=top-.006;g.add(ring);
+  }
+  const front=(rows-1)/2*sp+sp*.5;
+  if(p.pack.medal&&photoImg.medal){const m=cutoutPlane('medal',.075,{metal:.6,rough:.35,layers:3,thick:.002});m.position.set(0,.045,front+.02);m.rotation.x=-.18;g.add(m);}
+  if(p.pack.glass){const gl=makeGlass();gl.position.set(0,0,front+.045);g.add(gl);}
+  return g;
+}
+function makeGlass(){
+  const g=new THREE.Group();
+  const outer=[[0,0],[.035,0],[.036,.004],[.008,.008],[.006,.06],[.012,.066],[.03,.085],[.04,.11],[.041,.13],[.038,.155],[.035,.175],[.0335,.175]].map(q=>new THREE.Vector2(q[0],q[1]));
+  const glass=new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:.03,metalness:0,transmission:1,thickness:.006,ior:1.5,envMapIntensity:1.6,side:THREE.DoubleSide});
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(outer,48),glass));
+  const liq=[[0,.068],[.011,.069],[.028,.087],[.0375,.11],[.0385,.13],[.0362,.148],[0,.148]].map(q=>new THREE.Vector2(q[0],q[1]));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(liq,40),std('#b8721a',.25,0,{emissive:'#3a1a00',emissiveIntensity:.12})));
+  const foam=[[0,.148],[.0362,.148],[.035,.158],[.026,.165],[0,.167]].map(q=>new THREE.Vector2(q[0],q[1]));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(foam,40),M.foam));
+  const decal=new THREE.Mesh(new THREE.CylinderGeometry(.0412,.0392,.058,64,1,true,-1.05,2.1),
+    new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(1024,720,(c,W,H)=>{
+      c.fillStyle='rgba(255,255,255,.9)';c.strokeStyle='rgba(255,255,255,.9)';c.textAlign='center';c.textBaseline='middle';
+      const cx=W/2,cy=H/2,R=270;
+      const arc=(txt,rad,start,dir,size)=>{c.font=`600 ${size}px Zakon`;const step=dir*.16;[...txt].forEach((ch,i)=>{const a=start+i*step;c.save();c.translate(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad);c.rotate(a+(dir>0?Math.PI/2:-Math.PI/2));c.fillText(ch,0,0);c.restore();});};
+      arc('ANNIVERSARY',R,-Math.PI/2-.8,1,62);arc('2015-2025',R,Math.PI/2+.64,-1,58);
+      c.font='400 300px Georgia';c.fillText('X',cx,cy+12);
+      c.lineWidth=5;c.beginPath();c.moveTo(cx-40,cy-110);c.bezierCurveTo(cx+80,cy-60,cx-80,cy+60,cx+40,cy+120);c.stroke();
+      for(const [x,y] of [[cx+52,cy-70],[cx-58,cy+70],[cx+30,cy+10]]){c.beginPath();c.ellipse(x,y,16,26,.6,0,7);c.stroke();}
+    })}));
+  decal.position.y=.118;g.add(decal);
+  return g;
+}
+function makeOpener(){
+  const w=.08,h=.045,r=.012,s=new THREE.Shape();
+  s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
+  s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+  const mouth=new THREE.Path(),R=.0065,cy=.006;
+  mouth.moveTo(-.026,cy-R);mouth.lineTo(-.014,cy-R);mouth.absarc(-.014,cy,R,-Math.PI/2,Math.PI/2,false);mouth.lineTo(-.026,cy+R);mouth.absarc(-.026,cy,R,Math.PI/2,Math.PI*1.5,false);
+  s.holes.push(mouth);
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){const hp=new THREE.Path();hp.absarc(.004+i*.0095,-.0115+j*.0115,.0032,0,Math.PI*2,true);s.holes.push(hp);}
+  const geo=new THREE.ExtrudeGeometry(s,{depth:.0025,bevelEnabled:true,bevelThickness:.0006,bevelSize:.0006,bevelSegments:2,curveSegments:24});
+  const g=new THREE.Group();
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#3a3b40',metalness:.85,roughness:.38}));g.add(m);
+  const txt=new THREE.Mesh(new THREE.PlaneGeometry(.03,.0075),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(512,128,(c,W,H)=>{c.fillStyle='rgba(225,228,232,.9)';c.textAlign='center';c.textBaseline='middle';c.font='800 84px eUkraineHead';c.fillText('VARVAR',W/2,H/2+4);})}));
+  txt.position.set(-.02,-.0135,.0032);g.add(txt);
+  const txt2=txt.clone();txt2.position.z=-.0007;txt2.rotation.y=Math.PI;g.add(txt2);
+  g.scale.setScalar(1.6);
+  return g;
+}
+const itemCache = {};
+function getItem(id){
+  if(itemCache[id]) return itemCache[id];
+  const p=P[id];let model;
+  if(p.kind==='can') model=makeCanAny(id);
+  else if(p.kind==='bottle') model=photoImg[id]?photoLathe(id,BOTTLE_H,{bottle:true}):makeBottle(p);
+  else if(p.kind==='box') model=makeBox(p);
+  else if(p.kind==='pack') model=makePack(p);
+  else if(p.kind==='glass') model=makeGlass();
+  else model=photoImg.opener?makeOpenerPhoto():makeOpener();
+  model.scale.multiplyScalar(K);
+  model.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(model),c=box.getCenter(new V3()),size=box.getSize(new V3());
+  model.position.sub(c);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  const spin=new THREE.Group();spin.add(model);
+  const holder=new THREE.Group();holder.add(spin);
+  holder.userData={id,size,spin,radius:.5*Math.max(size.y,size.x,size.z*.85),slot:new V3()};
+  return itemCache[id]=holder;
+}
+
+/* =====================================================================
+   WORLD
+   ===================================================================== */
+const BAR_Y = 1.08;
+const SEAT = {pos:new V3(0,1.36,1.38), look:new V3(0,1.5,-1)};
+const FOCUS = new V3(0,1.44,.2);
+const world = {};
+function box(w,h,d,mat,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
+function cyl(rt,rb,h,mat,x,y,z,seg=20,parent=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
+
+function buildWorld(){
+  // ---- room
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),M.floor);floor.rotation.x=-Math.PI/2;floor.position.z=4;floor.receiveShadow=true;scene.add(floor);
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(12,9.6),M.ceil);ceil.rotation.x=Math.PI/2;ceil.position.set(0,3.6,2.2);scene.add(ceil);
+  for(let x=-5;x<=5;x+=2.5)box(.18,.26,9.6,M.darkWood,x,3.47,2.2);
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(12,3.6),M.wallBack);back.position.set(0,1.8,-2.6);back.receiveShadow=true;scene.add(back);
+  const left=new THREE.Mesh(new THREE.PlaneGeometry(9.6,3.6),M.wallSide);left.rotation.y=Math.PI/2;left.position.set(-6,1.8,2.2);scene.add(left);
+  const right=left.clone();right.rotation.y=-Math.PI/2;right.position.x=6;scene.add(right);
+  box(5.4,3.6,.2,M.wallFront,-3.3,1.8,7.1);box(5.4,3.6,.2,M.wallFront,3.3,1.8,7.1);box(1.2,1.35,.2,M.wallFront,0,2.925,7.1);
+  // exterior cladding
+  const ext=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.6),M.exterior);ext.position.set(-3.3,1.8,7.205);scene.add(ext);
+  const ext2=ext.clone();ext2.position.x=3.3;scene.add(ext2);
+  const ext3=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.35),M.exterior);ext3.position.set(0,2.925,7.205);scene.add(ext3);
+
+  // ---- door
+  const door=new THREE.Group();door.position.set(-.6,0,7.1);scene.add(door);
+  box(1.2,2.25,.06,M.wood,.6,1.125,0,door);
+  const win=new THREE.Mesh(new THREE.CircleGeometry(.16,32),new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,1.5,.75)}));win.position.set(.6,1.62,.032);door.add(win);
+  const win2=win.clone();win2.position.z=-.032;win2.rotation.y=Math.PI;door.add(win2);
+  const ringM=new THREE.Mesh(new THREE.TorusGeometry(.165,.014,10,40),M.brass);ringM.position.set(.6,1.62,.033);door.add(ringM);
+  const handle=cyl(.012,.012,.18,M.brass,1.05,1.05,.07,12,door);
+  world.door=door;
+
+  // ---- exterior: lamp, sign, open neon
+  box(.16,.08,.2,M.black,0,2.48,7.32);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),M.bulb);lamp.position.set(0,2.4,7.38);scene.add(lamp);
+  const lampL=new THREE.PointLight('#ffb36b',2.5,7,2);lampL.position.set(0,2.3,7.6);scene.add(lampL);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(1024,256,(g,W,H)=>{
+    const r=mulberry32(3);g.fillStyle='#5a3a22';g.fillRect(0,0,W,H);
+    for(let i=0;i<4;i++){g.fillStyle=`hsl(26,35%,${20+r()*8}%)`;g.fillRect(0,i*64,W,62);}
+    for(let i=0;i<300;i++){g.strokeStyle=`rgba(0,0,0,${r()*.2})`;g.beginPath();const y=r()*H;g.moveTo(0,y);g.lineTo(W,y+r()*6-3);g.stroke();}
+    g.fillStyle='#f3e9d7';g.textAlign='center';g.textBaseline='middle';g.font='800 112px eUkraineHead';setLS(g,'6px');g.fillText('ЛІСОПИЛКА',W/2,118);
+    g.font='600 30px Zakon';setLS(g,'10px');g.fillStyle='#ee7b4f';g.fillText('BAR · VARVAR BREW',W/2,206);
+  })}));
+  sign.position.set(0,3.0,7.22);scene.add(sign);
+  const open=neonPlane('ВІДЧИНЕНО',{w:1.3,h:.3,color:'#ff4d6d',core:'#ffd6de',font:'800 150px eUkraineHead'});open.position.set(1.75,1.9,7.22);scene.add(open);world.openSign=open;
+
+  // ---- bar counter
+  box(7,1.04,.05,M.barFront,0,.52,.335);
+  box(7,1.04,.62,M.black,0,.52,0);
+  const top=box(7.4,.07,.86,M.barTop,0,BAR_Y-.035,.06);world.barTop=top;
+  box(7,.12,.02,M.black,0,.06,.37);
+  const rail=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,7,16),M.brass);rail.rotation.z=Math.PI/2;rail.position.set(0,.24,.52);scene.add(rail);
+  for(let x=-3;x<=3;x+=1.5){const b=cyl(.012,.012,.2,M.brass,x,.2,.45,8);b.rotation.x=.9;}
+  // back counter
+  box(7,.95,.55,M.barFront,0,.475,-2.27);box(7.2,.05,.6,M.darkWood,0,.975,-2.27);
+  // kegs
+  for(const [x,z] of [[-3.2,-1.7],[-2.75,-1.75],[3.0,-1.7]]){cyl(.2,.2,.6,M.steel,x,.3,z,28);const t=new THREE.Mesh(new THREE.TorusGeometry(.2,.015,8,28),M.steel);t.rotation.x=Math.PI/2;t.position.set(x,.58,z);scene.add(t);}
+
+  // ---- shelves w/ cans & bottles
+  const PAL=['#e9b53a','#1d1a1a','#bfe3e6','#2ba6a4','#b9d66b','#f7d046','#f4f1e8','#3e8e4e','#b85b63','#2f6db5','#ee8a2e','#c9ced4','#0f0f12','#e9eef2'];
+  const rnd=mulberry32(77);
+  const canGeo=new THREE.CylinderGeometry(.034,.034,.118,18);canGeo.translate(0,.059,0);
+  const canIM=new THREE.InstancedMesh(canGeo,new THREE.MeshStandardMaterial({metalness:.45,roughness:.35}),240);
+  const botIM=new THREE.InstancedMesh(new THREE.LatheGeometry(bottleProfile(),14),new THREE.MeshPhysicalMaterial({color:'#3d1d0c',roughness:.1,clearcoat:1,envMapIntensity:2}),90);
+  const mtx=new THREE.Matrix4(),col=new THREE.Color();let ci=0,bi=0;
+  for(const y of [1.45,1.85,2.25]){
+    box(4.9,.04,.26,M.darkWood,0,y,-2.47);
+    const led=new THREE.Mesh(new THREE.BoxGeometry(4.8,.008,.01),M.led);led.position.set(0,y-.024,-2.35);scene.add(led);
+    for(let x=-2.35;x<2.35;){
+      const q=rnd();
+      if(q<.1){x+=.07;continue;}
+      if(q<.3){mtx.makeTranslation(x+.04,y+.02,-2.47);botIM.setMatrixAt(bi++,mtx);x+=.088;}
+      else{mtx.makeRotationY(rnd()*6);mtx.setPosition(x+.036,y+.02,-2.47+(rnd()-.5)*.06);canIM.setMatrixAt(ci,mtx);canIM.setColorAt(ci++,col.set(PAL[Math.floor(rnd()*PAL.length)]));x+=.075;}
+    }
+  }
+  canIM.count=ci;botIM.count=bi;scene.add(canIM,botIM);
+  // shelf glow
+  const shelfL=new THREE.PointLight('#ffb070',2.2,3.2,2);shelfL.position.set(0,1.9,-2.1);scene.add(shelfL);
+
+  // ---- neon sign
+  const neon=neonPlane('ЛІСОПИЛКА',{w:3.2,h:.6,color:'#ff6a2b',core:'#ffe3c9'});neon.position.set(0,2.95,-2.56);scene.add(neon);world.neon=neon;
+  const neon2=neonPlane('VARVAR BREW',{w:1.4,h:.2,color:'#ffd9a0',core:'#fff6e8',font:'600 150px eUkraineHead'});neon2.position.set(0,2.62,-2.56);scene.add(neon2);world.neon2=neon2;
+  const neonL=new THREE.PointLight('#ff6a2b',3,5,2);neonL.position.set(0,2.9,-2.1);scene.add(neonL);world.neonL=neonL;
+
+  // ---- chalkboard
+  const cb=new THREE.Group();cb.position.set(-3.3,1.85,-2.57);scene.add(cb);
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.6),new THREE.MeshStandardMaterial({roughness:.95,map:chalkTex()}));board.position.z=.02;cb.add(board);
+  box(1.42,.06,.05,M.darkWood,0,.83,.02,cb);box(1.42,.06,.05,M.darkWood,0,-.83,.02,cb);box(.06,1.72,.05,M.darkWood,-.68,0,.02,cb);box(.06,1.72,.05,M.darkWood,.68,0,.02,cb);
+  cb.userData.hot={go:'classic',tip:'Дошка: що на кранах'};world.chalk=cb;
+
+  // ---- saw blade
+  const saw=new THREE.Group();saw.position.set(3.3,2.0,-2.55);scene.add(saw);
+  const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(sawShape(.56,44),{depth:.006,bevelEnabled:false,curveSegments:6}),new THREE.MeshStandardMaterial({color:'#b5babf',metalness:1,roughness:.3,map:sawTex()}));
+  blade.material.map.repeat.set(1/1.12,1/1.12);blade.material.map.offset.set(.5,.5);
+  saw.add(blade);
+  const hub=cyl(.09,.09,.03,M.black,0,0,.02,24,saw);hub.rotation.x=Math.PI/2;
+  saw.userData.hot={go:'saw',tip:'Пилка'};world.saw=blade;world.sawG=saw;
+
+  // ---- posters
+  poster(-5.98,1.8,1.2,1.2,1.6,Math.PI/2,(g,W,H)=>{
+    g.fillStyle='#ee7b4f';g.fillRect(0,0,W,H);g.fillStyle='#14100d';g.textAlign='center';g.textBaseline='middle';
+    g.font='800 150px eUkraineHead';g.fillText('VAR',W/2,330);g.fillText('VAR',W/2,480);
+    g.beginPath();g.arc(W/2,820,170,0,7);g.fill();g.fillStyle='#ee7b4f';g.font='800 120px eUkraineHead';g.fillText('10',W/2,828);
+    g.fillStyle='#14100d';g.font='600 34px Zakon';setLS(g,'10px');g.fillText('BREWING SINCE 2015',W/2,1110);g.fillText('KYIV',W/2,1170);
+  });
+  poster(-5.98,1.8,4.4,1.1,1.5,Math.PI/2,(g,W,H)=>{
+    g.fillStyle='#1f3b73';g.fillRect(0,0,W,H);g.fillStyle='#f3e9d7';g.textAlign='center';g.textBaseline='middle';
+    g.font='600 36px Zakon';setLS(g,'8px');g.fillText('INTERNATIONAL',W/2,220);g.fillText('BEER CHALLENGE',W/2,275);setLS(g,'0px');
+    g.fillStyle='#c9ced4';g.beginPath();g.arc(W/2,640,230,0,7);g.fill();g.fillStyle='#1f3b73';g.font='800 64px eUkraineHead';g.fillText('SILVER',W/2,600);g.font='800 130px eUkraineHead';g.fillText('×4',W/2,710);
+    g.fillStyle='#f3e9d7';g.font='800 60px eUkraineHead';g.fillText('2025',W/2,1080);
+  });
+  poster(5.98,1.9,3.6,1.3,1.0,-Math.PI/2,(g,W,H)=>{
+    g.fillStyle='#f3e9d7';g.fillRect(0,0,W,H);g.fillStyle='#14100d';g.textAlign='center';g.textBaseline='middle';
+    g.font='800 92px eUkraineHead';g.fillText('ПИВО ДЛЯ',W/2,H*.36);g.fillText('ВРАЖЕНЬ',W/2,H*.58);
+    g.font='600 34px Zakon';g.fillStyle='#ee7b4f';g.fillText('а не щоб втамувати спрагу',W/2,H*.8);
+  });
+
+  // ---- tap tower
+  const taps=new THREE.Group();taps.position.set(1.1,BAR_Y,-.2);scene.add(taps);
+  box(.9,.03,.16,M.black,0,.015,0,taps);
+  for(const x of [-.4,.4])cyl(.022,.026,.36,M.chrome,x,.18,0,16,taps);
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.9,20),M.chrome);pipe.rotation.z=Math.PI/2;pipe.position.y=.38;taps.add(pipe);
+  const tapCols=[['#e9b53a','GOLDEN'],['#1d1a1a','MILK'],['#bfe3e6','RUSORIZ'],['#2ba6a4','IPANEMA'],['#b9d66b','CITRA'],['#f7d046','KALAMANSI']];
+  tapCols.forEach(([c,n],i)=>{
+    const x=-.33+i*.132;
+    const sp=cyl(.009,.009,.07,M.chrome,x,.355,.05,10,taps);sp.rotation.x=Math.PI/2;
+    const nz=cyl(.007,.009,.05,M.chrome,x,.33,.085,10,taps);
+    const h=new THREE.Mesh(new THREE.BoxGeometry(.034,.15,.034),new THREE.MeshStandardMaterial({roughness:.5,map:canvasTex(64,256,(g,W,H)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.save();g.translate(W/2,H/2);g.rotate(-Math.PI/2);g.fillStyle=(c==='#1d1a1a'?'#f3e9d7':'#14100d');g.textAlign='center';g.textBaseline='middle';fitFont(g,n,800,'eUkraineHead',230,30);g.fillText(n,0,2);g.restore();})}));
+    h.position.set(x,.48,.03);h.rotation.x=-.08;h.castShadow=true;taps.add(h);
+  });
+  taps.userData.hot={go:'top',tip:'Крани: що найкраще йде'};world.taps=taps;
+
+  // ---- tasting flight on bar
+  const fl=new THREE.Group();fl.position.set(-1.2,BAR_Y,-.12);fl.rotation.y=.2;scene.add(fl);
+  box(.46,.02,.11,M.wood,0,.01,0,fl);
+  ['#f0c65a','#d98b25','#8a2a1a','#1c0f0a'].forEach((c,i)=>{
+    const x=-.165+i*.11;
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(.026,.021,.09,24,1,true),M.glassClear);sh.position.set(x,.065,0);fl.add(sh);
+    const lq=cyl(.023,.019,.065,std(c,.25,0,{emissive:c,emissiveIntensity:.15}),x,.055,0,20,fl);lq.castShadow=false;
+    cyl(.024,.023,.012,M.foam,x,.093,0,20,fl);
+  });
+  // coasters + menu stand
+  for(let i=0;i<6;i++)cyl(.05,.05,.004,std(i%2?'#ee7b4f':'#f3e9d7',.9),-2.2,BAR_Y+.002+i*.004,-.05,24);
+
+  // ---- hanging bulbs
+  for(const x of [-2.6,-1.3,0,1.3,2.6]){
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.95,6),M.black);cord.position.set(x,3.0,.05);scene.add(cord);
+    box(.05,.06,.05,M.brass,x,2.53,.05);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.055,20,14),M.bulb);b.scale.y=1.3;b.position.set(x,2.44,.05);scene.add(b);
+  }
+  for(const x of [-1.9,1.9]){const l=new THREE.PointLight('#ffb76e',6,7,2);l.position.set(x,2.3,.1);scene.add(l);}
+  const keyL=new THREE.PointLight('#ffc48a',4,5,2);keyL.position.set(0,2.2,.4);scene.add(keyL);
+  const spot=new THREE.SpotLight('#ffe2bf',16,6,.42,.8,2);spot.position.set(0,3.35,.95);spot.target.position.set(0,1.15,.05);
+  spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0004;spot.shadow.camera.near=.5;spot.shadow.camera.far=6;
+  scene.add(spot,spot.target);world.spot=spot;
+  scene.add(new THREE.HemisphereLight('#ffd7ae','#1a110b',.35));
+  const fill=new THREE.PointLight('#ff9a5c',3,8,2);fill.position.set(0,2.6,4);scene.add(fill);
+
+  // ---- stools
+  for(const x of [-2.6,-1.3,1.3,2.6,0])stool(x,.8,x===0);
+  // ---- spool tables
+  spool(-3.3,3.6);spool(3.4,3.3);spool(-3.6,5.6);
+  // ---- logs
+  const logs=new THREE.Group();logs.position.set(4.9,0,5.6);scene.add(logs);
+  let row=0;for(const n of [4,3,2,1]){for(let i=0;i<n;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,1.4,18),[M.bark,M.logEnd,M.logEnd]);l.rotation.x=Math.PI/2;l.rotation.z=.0;l.position.set((i-(n-1)/2)*.31,.15+row*.27,0);l.castShadow=true;logs.add(l);}row++;}
+  logs.rotation.y=Math.PI/2;
+
+  // ---- dust
+  const N=420,pos=new Float32Array(N*3),r=mulberry32(99);
+  for(let i=0;i<N;i++){pos[i*3]=(r()-.5)*9;pos[i*3+1]=.3+r()*3;pos[i*3+2]=-2.2+r()*8.5;}
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:.018,map:dotTex(),color:'#ffcf9a',transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(dust);world.dust=dust;
+}
+function neonPlane(text,{w,h,color,core,font='800 200px eUkraineHead'}){
+  const W=2048,H=Math.round(2048*h/w);
+  const tex=canvasTex(W,H,(g)=>{
+    g.textAlign='center';g.textBaseline='middle';
+    const size=parseInt(font.split(' ')[1]);const wgt=font.split(' ')[0];
+    const s=fitFont(g,text,wgt,'eUkraineHead',W-160,size);g.font=`${wgt} ${s}px eUkraineHead`;
+    g.lineJoin='round';
+    g.shadowColor=color;g.shadowBlur=50;g.strokeStyle=color;g.lineWidth=s*.09;g.strokeText(text,W/2,H/2);
+    g.shadowBlur=16;g.lineWidth=s*.035;g.strokeStyle=core;g.strokeText(text,W/2,H/2);
+  });
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,color:new THREE.Color(2.6,2.6,2.6),fog:false}));
+  m.userData.base=2.6;
+  return m;
+}
+function chalkTex(){
+  const r=mulberry32(31);
+  return canvasTex(1040,1280,(g,W,H)=>{
+    g.fillStyle='#1c2220';g.fillRect(0,0,W,H);
+    for(let i=0;i<60;i++){g.fillStyle=`rgba(255,255,255,${r()*.035})`;g.beginPath();g.ellipse(r()*W,r()*H,60+r()*200,20+r()*80,r()*3,0,7);g.fill();}
+    g.textBaseline='middle';
+    g.fillStyle='#f6c35a';g.font='italic 400 100px Zakon';g.textAlign='center';g.fillText('На кранах',W/2,130);
+    g.strokeStyle='rgba(246,195,90,.7)';g.lineWidth=4;g.beginPath();g.moveTo(240,200);g.quadraticCurveTo(W/2,186,W-240,204);g.stroke();
+    const list=[['Blanche','4.8%'],['Golden Ale','6.9%'],['Milk Stout','6.0%'],['Citra APA','6.0%'],['Ipanema IPA','5.3%'],['Spring Rusoriz','5.7%'],['Kalamansi','5.3%'],['O`Gurke','5.0%']];
+    list.forEach(([n,a],i)=>{
+      const y=300+i*100;g.fillStyle='rgba(243,239,230,.92)';g.font='italic 400 62px Zakon';g.textAlign='left';g.fillText(n,90,y);
+      g.textAlign='right';g.fillStyle='#ee9b75';g.fillText(a,W-90,y);
+      g.fillStyle='rgba(243,239,230,.35)';const tw=g.measureText(a).width;g.textAlign='left';
+      g.font='italic 400 62px Zakon';const nw=g.measureText(n).width;for(let x=110+nw;x<W-110-tw;x+=22)g.fillRect(x,y+18,6,4);
+    });
+    g.textAlign='center';g.fillStyle='rgba(243,239,230,.7)';g.font='italic 400 46px Zakon';g.fillText('варимо, щоб лишити враження ✶',W/2,H-80);
+  });
+}
+function sawShape(R,teeth){
+  const s=new THREE.Shape();
+  for(let i=0;i<teeth;i++){
+    const a0=i/teeth*Math.PI*2,a1=(i+.62)/teeth*Math.PI*2;
+    const p0=[Math.cos(a0)*R*.92,Math.sin(a0)*R*.92],p1=[Math.cos(a1)*R,Math.sin(a1)*R];
+    i===0?s.moveTo(...p0):s.lineTo(...p0);s.lineTo(...p1);
+  }
+  s.closePath();
+  const hole=new THREE.Path();hole.absarc(0,0,.05,0,Math.PI*2,true);s.holes.push(hole);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+.3,sl=new THREE.Path();const x=Math.cos(a)*.36,y=Math.sin(a)*.36;sl.absarc(x,y,.022,0,Math.PI*2,true);s.holes.push(sl);}
+  return s;
+}
+function sawTex(){
+  return canvasTex(1024,1024,(g,W,H)=>{
+    g.fillStyle='#d9dde2';g.fillRect(0,0,W,H);
+    for(let rr2=20;rr2<520;rr2+=2){g.strokeStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()*.08})`;g.beginPath();g.arc(W/2,H/2,rr2,0,7);g.stroke();}
+    g.fillStyle='rgba(30,30,34,.75)';g.textAlign='center';g.textBaseline='middle';
+    g.save();g.translate(W/2,H/2);
+    g.font='800 64px eUkraineHead';setLS(g,'12px');g.fillText('VARVAR',0,-170);
+    g.font='600 30px Zakon';setLS(g,'8px');g.fillText('LISOPYLKA · KYIV',0,170);
+    g.restore();
+  },{repeat:[1,1]});
+}
+function poster(x,y,z,w,h,ry,draw){
+  const W=1000,H=Math.round(1000*h/w);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(W,H,draw)}));
+  m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);
+}
+function stool(x,z,mine){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  cyl(.19,.19,.055,M.wood,0,.76,0,28,g);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const l=cyl(.013,.013,.78,M.black,Math.cos(a)*.12,.38,Math.sin(a)*.12,8,g);l.rotation.z=Math.cos(a)*-.12;l.rotation.x=Math.sin(a)*.12;}
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.15,.01,8,28),M.black);ring.rotation.x=Math.PI/2;ring.position.y=.3;g.add(ring);
+}
+function spool(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const end=new THREE.MeshStandardMaterial({map:logEndTex(),roughness:.85});
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.06,40),[M.wood,end,M.wood]);t.position.y=.75;t.castShadow=t.receiveShadow=true;g.add(t);
+  cyl(.22,.22,.66,M.wood,0,.39,0,24,g);
+  cyl(.52,.52,.05,M.wood,0,.03,0,32,g);
+  for(let i=0;i<3;i++){const a=i*2.1+.4;const s=new THREE.Group();s.position.set(Math.cos(a)*.95,0,Math.sin(a)*.95);g.add(s);cyl(.16,.16,.05,M.darkWood,0,.46,0,20,s);cyl(.03,.03,.44,M.black,0,.22,0,8,s);}
+  // a glass on table
+  const gl=new THREE.Mesh(new THREE.CylinderGeometry(.04,.032,.15,20,1,true),M.glassClear);gl.position.set(.2,.855,.1);g.add(gl);
+  cyl(.037,.031,.11,std('#c98019',.3),.2,.84,.1,16,g);
+}
+
+/* =====================================================================
+   BARTENDER
+   ===================================================================== */
+const B = {};
+function buildBartender(){
+  const skin=std('#d39a78',.62),beard=std('#7b3f1f',.95),dark=std('#1c1816',.9),white=std('#f6f1ea',.35),pupilM=std('#1a1210',.25);
+  const plaidM=new THREE.MeshStandardMaterial({map:plaidTex(),roughness:.95});
+  const hatM=new THREE.MeshStandardMaterial({map:knitTex(),roughness:1});
+  const apronM=new THREE.MeshStandardMaterial({map:apronTex(),roughness:.72,side:THREE.DoubleSide});
+  const root=new THREE.Group();root.position.set(0,0,-.84);scene.add(root);
+  const add=(geo,mat,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+  for(const sx of [-.1,.1])add(new THREE.CylinderGeometry(.078,.068,.92,12),dark,root,sx,.46,0);
+  const hips=new THREE.Group();hips.position.y=.92;root.add(hips);
+  const spine=new THREE.Group();hips.add(spine);
+  const torso=add(new THREE.CapsuleGeometry(.2,.36,8,24),plaidM,spine,0,.33,0);torso.scale.set(1.18,.95,.74);
+  const apron=add(new THREE.CylinderGeometry(.206,.216,.6,32,1,true,-.95,1.9),apronM,spine,0,.2,0);apron.scale.set(1.2,1,.8);
+  // apron neck straps: from the bib corners, along the chest surface, up to the neck (the beard covers the top part)
+  const strapM=std('#4a2a17',.8);
+  const torsoZ=(x,y)=>{const X=x/1.18,Y=(y-.33)/.95,dy=Y-clamp(Y,-.18,.18),q=.04-X*X-dy*dy;return q>0?Math.sqrt(q)*.74:0;};
+  const neckZ=(x,y)=>(y>.62&&Math.abs(x)<.062)?Math.sqrt(.062*.062-x*x):0;
+  for(const sx of [-1,1]){
+    const pts=[];
+    for(let i=0;i<=8;i++){const t=i/8,y=.49+t*.25,x=sx*(.118-t*.07);pts.push(new V3(x,y,Math.max(torsoZ(x,y),neckZ(x,y))+.006));}
+    pts[0].z=Math.max(pts[0].z,.15);
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],len=a.distanceTo(b);
+      const seg=add(new THREE.BoxGeometry(.024,len+.004,.006),strapM,spine,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+      seg.quaternion.setFromUnitVectors(new V3(0,1,0),b.clone().sub(a).normalize());
+    }
+  }
+  add(new THREE.CylinderGeometry(.058,.068,.13,14),skin,spine,0,.7,0);
+  const head=new THREE.Group();head.position.y=.8;spine.add(head);
+  const skull=add(new THREE.SphereGeometry(.118,32,24),skin,head);skull.scale.set(.95,1.06,1);
+  for(const sx of [-1,1]){const e=add(new THREE.SphereGeometry(.028,12,10),skin,head,sx*.112,.0,0);e.scale.set(.5,1,.8);}
+  const nose=add(new THREE.SphereGeometry(.027,16,12),std('#c98466',.6),head,0,-.004,.117);nose.scale.set(.9,1,1.1);
+  const eyes=[];
+  for(const sx of [-1,1]){
+    const eg=new THREE.Group();eg.position.set(sx*.041,.03,.106);head.add(eg);
+    const wh=add(new THREE.SphereGeometry(.02,16,12),white,eg);wh.scale.z=.7;
+    add(new THREE.SphereGeometry(.011,12,10),pupilM,eg,0,0,.0105);
+    eyes.push(eg);
+  }
+  const brows=[];
+  for(const sx of [-1,1]){const b=add(new THREE.BoxGeometry(.052,.013,.016),beard,head,sx*.045,.064,.107);b.rotation.z=-sx*.1;brows.push(b);}
+  const hair=add(new THREE.SphereGeometry(.122,24,16,Math.PI,Math.PI,0,Math.PI*.72),beard,head,0,.004,-.006);hair.scale.set(.97,1.06,1.02);
+  const jaw=new THREE.Group();jaw.position.set(0,-.035,0);head.add(jaw);
+  const bd=add(new THREE.SphereGeometry(.132,28,20),beard,jaw,0,-.058,.036);bd.scale.set(.93,1.1,.72);
+  const mouth=add(new THREE.SphereGeometry(.018,14,10),std('#3b1610',.6),head,0,-.06,.109);mouth.scale.set(1.5,.35,.6);
+  for(const sx of [-1,1]){const mu=add(new THREE.CapsuleGeometry(.015,.042,4,10),beard,head,sx*.028,-.038,.113);mu.rotation.z=sx*1.2;}
+  const hat=add(new THREE.SphereGeometry(.108,32,16,0,Math.PI*2,0,Math.PI*.5),hatM,head,0,.1,0);hat.scale.set(1,1.1,1.02);
+  add(new THREE.CylinderGeometry(.104,.11,.05,32),hatM,head,0,.1,0);
+  // arms
+  function arm(side){
+    const sh=new THREE.Group();sh.position.set(side*.235,.6,0);spine.add(sh);
+    add(new THREE.CapsuleGeometry(.062,.2,6,16),plaidM,sh,0,-.15,0);
+    const el=new THREE.Group();el.position.y=-.3;sh.add(el);
+    const cuff=add(new THREE.TorusGeometry(.054,.017,8,20),plaidM,el,0,-.02,0);cuff.rotation.x=Math.PI/2;
+    add(new THREE.CapsuleGeometry(.047,.17,6,16),skin,el,0,-.13,0);
+    const hand=new THREE.Group();hand.position.y=-.262;el.add(hand);
+    // wrist roll: 0 = palm towards the body midline, thumb up
+    const wrist=new THREE.Group();hand.add(wrist);
+    const m=-side; // medial direction in x
+    const palm=add(new THREE.SphereGeometry(1,20,14),skin,wrist,0,-.048,0);palm.scale.set(.025,.05,.043);
+    const heel=add(new THREE.SphereGeometry(1,16,12),skin,wrist,m*.002,-.02,.012);heel.scale.set(.024,.028,.034);
+    const fingers=[];
+    // [z offset, length factor] index → pinky (index nearest the thumb, which sits on +z)
+    [[.029,.95],[.0095,1.05],[-.0095,1],[-.028,.8]].forEach(([z,lf],i)=>{
+      const r1=.0112-i*.0006,r2=r1*.9,l1=.02*lf,l2=.017*lf;
+      const k1=new THREE.Group();k1.position.set(m*.002,-.088,z);wrist.add(k1);
+      const s1=add(new THREE.CapsuleGeometry(r1,l1,4,10),skin,k1,0,-(l1/2+r1*.6),0);
+      const k2=new THREE.Group();k2.position.y=-(l1+r1*.9);k1.add(k2);
+      add(new THREE.CapsuleGeometry(r2,l2,4,10),skin,k2,0,-(l2/2+r2*.6),0);
+      const nail=add(new THREE.SphereGeometry(r2*.62,10,8),std('#e6b9a2',.35),k2,-m*r2*.62,-(l2+r2*.7),0);nail.scale.set(.35,1,.9);
+      fingers.push({k1,k2,z});
+    });
+    const tb=new THREE.Group();tb.position.set(m*.006,-.026,.036);wrist.add(tb);
+    const tAim=new THREE.Group();tb.add(tAim);
+    add(new THREE.CapsuleGeometry(.0135,.022,4,10),skin,tAim,0,-.019,0);
+    const t2=new THREE.Group();t2.position.y=-.038;tAim.add(t2);
+    add(new THREE.CapsuleGeometry(.0122,.016,4,10),skin,t2,0,-.014,0);
+    hand.scale.setScalar(.92);
+    return {sh,el,hand,wrist,fingers,thumb:{tAim,t2},side,
+      cur:{roll:0,curl:.3,spread:.05,thumb:.3},tgt:{roll:0,curl:.3,spread:.05,thumb:.3}};
+  }
+  const armR=arm(-1),armL=arm(1);
+  const towelM=std('#e8e0d2',1);
+  // towel in the right hand while wiping (sits under the palm: medial side of the wrist frame = +x for the right hand)
+  const towel=add(new THREE.SphereGeometry(1,14,10),towelM,armR.wrist,.04,-.06,0);towel.scale.set(.03,.075,.062);towel.rotation.y=.25;
+  const towelTail=add(new THREE.SphereGeometry(1,12,8),towelM,armR.wrist,.03,-.012,-.035);towelTail.scale.set(.016,.05,.03);towelTail.rotation.x=.6;
+  // same towel thrown over the shoulder when the hand is busy
+  const shTowel=new THREE.Group();shTowel.position.set(-.165,.625,0);spine.add(shTowel);
+  const st1=add(new THREE.CylinderGeometry(.03,.03,.075,16,1,true,-Math.PI/2,Math.PI),towelM,shTowel,0,0,0);st1.rotation.z=Math.PI/2;st1.scale.set(1,1,3.6);st1.material=towelM.clone();st1.material.side=THREE.DoubleSide;
+  for(const sz of [1,-1]){const pnl=add(new THREE.BoxGeometry(.075,.13,.007),towelM,shTowel,0,-.065,sz*.106);pnl.rotation.x=sz*.12;}
+  shTowel.visible=false;
+  const pg=new THREE.Group();pg.position.set(-.063,-.06,.004);armL.hand.add(pg);
+  const pint=new THREE.Mesh(new THREE.CylinderGeometry(.042,.033,.14,20,1,true),M.glassClear);pg.add(pint);
+  root.userData.hot={go:'chat',tip:'Тарас'};
+  Object.assign(B,{root,hips,spine,torso,head,eyes,brows,jaw,mouth,armR,armL,pint:pg,towel:[towel,towelTail],shTowel,mode:'idle',modeT:0,talking:false,blink:2,
+    pose:{shR:new V3(),elR:new V3(),shL:new V3(),elL:new V3()}});
+}
+function bartenderDo(mode){B.mode=mode;B.modeT=0;}
+const _v=new V3(),_v2=new V3();
+function updateBartender(dt,t){
+  B.modeT+=dt;
+  audio.duck(B.talking);
+  B.spine.rotation.z=Math.sin(t*.8)*.015;
+  B.torso.scale.y=.95*(1+Math.sin(t*1.7)*.012);
+  // look
+  const tgt=(state.mode==='show'&&show.items[show.idx])?_v2.copy(show.items[show.idx].position).lerp(camera.position,.35):_v2.copy(camera.position);
+  B.head.getWorldPosition(_v);
+  const dx=tgt.x-_v.x,dz=tgt.z-_v.z,dy=tgt.y-_v.y;
+  const yaw=clamp(Math.atan2(dx,dz),-.7,.7),pitch=clamp(Math.atan2(-dy,Math.hypot(dx,dz)),-.35,.45);
+  B.head.rotation.y=damp(B.head.rotation.y,yaw+Math.sin(t*.45)*.05,4,dt);
+  B.head.rotation.x=damp(B.head.rotation.x,pitch+(B.talking?Math.sin(t*3.1)*.03:0),4,dt);
+  B.head.rotation.z=damp(B.head.rotation.z,B.talking?Math.sin(t*1.3)*.05:0,3,dt);
+  // blink
+  B.blink-=dt;let bl=1;if(B.blink<0){bl=Math.max(.08,Math.abs(B.blink+.07)/.07);if(B.blink<-.14)B.blink=2+Math.random()*3;}
+  B.eyes.forEach(e=>e.scale.y=bl);
+  // talk
+  const open=B.talking?(.35+Math.abs(Math.sin(t*14))*.9+Math.sin(t*23)*.2):.3;
+  B.mouth.scale.y=damp(B.mouth.scale.y,open,20,dt);
+  B.jaw.rotation.x=damp(B.jaw.rotation.x,B.talking?Math.abs(Math.sin(t*14))*.07:0,18,dt);
+  const browUp=B.talking?Math.max(0,Math.sin(t*2.3))*.012:0;
+  B.brows.forEach(b=>b.position.y=damp(b.position.y,.064+browUp,8,dt));
+  // arms
+  const p=B.pose;let shR,elR,shL,elL;
+  shL=[-.5,0,-.16];elL=[-1.2,0,0];
+  if(B.talking&&state.mode!=='show'){shL=[-.6+Math.sin(t*2.2)*.12,0,-.2];elL=[-1.35+Math.sin(t*3)*.15,0,0];}
+  // right hand: wipe the bar top for real (2-bone IK onto the counter); in the showcase products stand there, so just rest
+  const wiping=B.mode==='idle'&&state.mode!=='show';
+  B.spine.rotation.x=damp(B.spine.rotation.x,wiping?.3:.03,3,dt);
+  if(wiping){
+    B.spine.updateWorldMatrix(true,false);
+    const w=t*3.2;
+    _v.set(B.root.position.x-.19+Math.sin(w)*.075,BAR_Y+.048,-.3+Math.cos(w)*.035);
+    B.spine.worldToLocal(_v).sub(B.armR.sh.position);
+    const L1=.3,L2=.262*1.0,d=clamp(_v.length(),.2,L1+L2-.002);
+    const E=Math.acos(clamp((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1)),e=-(Math.PI-E);
+    const Wy=-L1-L2*Math.cos(e),Wz=-L2*Math.sin(e),lenW=Math.hypot(Wy,Wz),sc=d/lenW;
+    const sinc=clamp(-_v.x/(Wy*sc),-1,1),c=Math.asin(sinc);
+    const yp=Wy*sc*Math.cos(c),zp=Wz*sc;
+    const a=Math.atan2(_v.z,_v.y)-Math.atan2(zp,yp);
+    shR=[a,0,c];elR=[e,0,0];
+  } else {shR=[-.3,0,.12];elR=[-.95,0,0];}
+  if(B.mode==='wave'){
+    const k=Math.min(1,B.modeT*3)*Math.min(1,Math.max(0,(2.4-B.modeT)*3));
+    shR=[-.15*k+shR[0]*(1-k),0,-2.85*k+shR[2]*(1-k)];elR=[-.3*k+elR[0]*(1-k),0,(Math.sin(t*10)*.45-.3)*k];
+    if(B.modeT>2.4)B.mode='idle';
+  } else if(B.mode==='present'){
+    const k=Math.min(1,B.modeT*3)*Math.min(1,Math.max(0,(1.3-B.modeT)*2.5));
+    shR=[-.55*(1-k)-1.0*k,0,.16*(1-k)+.05*k];elR=[-1.25*(1-k)-.45*k,0,0];
+    if(B.modeT>1.3)B.mode='idle';
+  }
+  // hands: wrist roll + finger curl per mode
+  const HP=Math.PI/2;
+  let hr=(B.mode==='idle'&&state.mode!=='show')?{roll:HP,curl:.28+Math.sin(t*3.2)*.05,spread:.04,thumb:.25}:{roll:0,curl:.55,spread:.03,thumb:.4},hl={roll:0,curl:1.05,spread:.02,thumb:.9};
+  if(B.mode==='wave')hr={roll:-HP,curl:.05,spread:.22+Math.sin(t*10)*.04,thumb:-.1};
+  else if(B.mode==='present')hr={roll:-HP*.85,curl:.12,spread:.1,thumb:.05};
+  if(B.talking&&state.mode!=='show')hr.curl+=Math.sin(t*2.6)*.06;
+  Object.assign(B.armR.tgt,hr);Object.assign(B.armL.tgt,hl);
+  const wipeOn=wiping;
+  B.towel.forEach(o=>o.visible=wipeOn);B.shTowel.visible=!wipeOn;
+  for(const A of [B.armR,B.armL]){
+    const c=A.cur,g=A.tgt,s=A.side;
+    for(const k in c)c[k]=damp(c[k],g[k],14,dt);
+    A.wrist.rotation.y=c.roll;
+    A.fingers.forEach((f,i)=>{
+      const cl=c.curl*(1+(i-1.5)*.06);
+      f.k1.rotation.set(-f.z*c.spread*30,0,-s*cl);f.k2.rotation.z=-s*cl*1.15;
+    });
+    A.thumb.tAim.rotation.set(-.75+c.thumb*.25,0,-s*(.35+c.thumb*.55));
+    A.thumb.t2.rotation.z=-s*c.thumb*.7;
+  }
+  const L=12;
+  p.shR.set(damp(p.shR.x,shR[0],L,dt),damp(p.shR.y,shR[1],L,dt),damp(p.shR.z,shR[2],L,dt));
+  p.elR.set(damp(p.elR.x,elR[0],L,dt),damp(p.elR.y,elR[1],L,dt),damp(p.elR.z,elR[2],L,dt));
+  p.shL.set(damp(p.shL.x,shL[0],8,dt),damp(p.shL.y,shL[1],8,dt),damp(p.shL.z,shL[2],8,dt));
+  p.elL.set(damp(p.elL.x,elL[0],8,dt),damp(p.elL.y,elL[1],8,dt),damp(p.elL.z,elL[2],8,dt));
+  B.armR.sh.rotation.set(p.shR.x,p.shR.y,p.shR.z);B.armR.el.rotation.set(p.elR.x,p.elR.y,p.elR.z);
+  B.armL.sh.rotation.set(p.shL.x,p.shL.y,p.shL.z);B.armL.el.rotation.set(p.elL.x,p.elL.y,p.elL.z);
+  B.pint.rotation.x=-(B.spine.rotation.x+p.shL.x+p.elL.x);
+  // keep the wiping hand flat on the counter
+  B.armR.hand.rotation.x=damp(B.armR.hand.rotation.x,wiping?(-Math.PI/2+.08)-(B.spine.rotation.x+p.shR.x+p.elR.x):0,14,dt);
+}
+
+/* =====================================================================
+   AUDIO (procedural)
+   ===================================================================== */
+const audio={ctx:null,master:null,on:true,
+  init(){
+    if(this.ctx)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    this.ctx=new C();this.master=this.ctx.createGain();this.master.gain.value=.9;this.master.connect(this.ctx.destination);
+    this.bus();
+    const clink=()=>{this.clink(.012+Math.random()*.015,2300+Math.random()*1600);setTimeout(clink,4000+Math.random()*9000);};setTimeout(clink,6000);
+  },
+  // background bus: radio or the bar's own lounge music -> "door" lowpass -> duck gain -> master
+  RADIO_URL:'https://aac.prischepkin.com:8443/radio',
+  RADIO_META:'https://aac.prischepkin.com:8443/status-json.xsl',
+  source:localStorage.getItem('lisopylka-music')||'radio',
+  nowPlaying:'',
+  bus(){
+    const ctx=this.ctx;
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=450;lp.Q.value=.4;this.doorLP=lp;
+    const g=ctx.createGain();g.gain.value=.55;this.duckGain=g;
+    lp.connect(g).connect(this.master);
+    // radio chain
+    const el=new Audio();this.el=el;el.crossOrigin='anonymous';el.preload='none';
+    const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;
+    ctx.createMediaElementSource(el).connect(hp).connect(lp);
+    el.addEventListener('error',()=>{if(this.source==='radio'&&el.getAttribute('src')){this.radioDown=true;this.setSource('lounge',{save:false});}});
+    // lounge chain
+    const mg=ctx.createGain();mg.gain.value=0;this.musicGain=mg;mg.connect(lp);
+    this.setSource(this.source,{save:false});
+  },
+  setSource(src,{save=true}={}){
+    this.source=src;if(save)localStorage.setItem('lisopylka-music',src);
+    if(this.ctx){
+      const t=this.ctx.currentTime;
+      if(src==='radio'&&this.on){this.radioDown=false;this.el.src=this.RADIO_URL;this.el.play().catch(e=>{if(e.name!=='AbortError'){this.radioDown=true;this.setSource('lounge',{save:false});}});}
+      else{this.el.pause();this.el.removeAttribute('src');this.el.load();}
+      this.musicGain.gain.setTargetAtTime(src==='lounge'?1:0,t,.4);
+      if(src==='lounge'&&this.on)this.lounge.start(this);else this.lounge.stop();
+    }
+    clearInterval(this.metaTimer);
+    if(src==='radio'){this.nowPlaying='';this.fetchMeta();this.metaTimer=setInterval(()=>this.fetchMeta(),15000);}
+    else this.nowPlaying='';
+    renderMusic();
+  },
+  async fetchMeta(){
+    try{
+      const r=await fetch(this.RADIO_META,{cache:'no-store'});const j=await r.json();
+      let s=[].concat(j.icestats.source)[0]?.title||'';
+      // the server double-encodes UTF-8 (bytes shown as Latin-1): undo it
+      if(/[ÐÑ]/.test(s)&&[...s].every(c=>c.charCodeAt(0)<256))s=new TextDecoder().decode(Uint8Array.from([...s].map(c=>c.charCodeAt(0))));
+      s=s.replace(/\s*-\s*/,' — ').trim();
+      if(s!==this.nowPlaying){this.nowPlaying=s;renderMusic();}
+    }catch(e){}
+  },
+  openDoor(){if(this.doorLP)this.doorLP.frequency.setTargetAtTime(12000,this.ctx.currentTime+.3,.5);},
+  duck(on){if(!this.duckGain||this.ducked===on)return;this.ducked=on;this.duckGain.gain.setTargetAtTime(on?.3:.55,this.ctx.currentTime,on?.12:.6);},
+  // generative lounge jazz: e-piano chords, upright-ish bass, brushes, vinyl crackle
+  lounge:{
+    on:false,
+    start(A){
+      if(this.on)return;this.on=true;this.A=A;const ctx=A.ctx;
+      if(!this.out){
+        this.out=ctx.createGain();this.out.gain.value=.9;this.out.connect(A.musicGain);
+        const verb=ctx.createConvolver();const n=ctx.sampleRate*1.8,ir=ctx.createBuffer(2,n,ctx.sampleRate);
+        for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)*.5;}
+        verb.buffer=ir;this.wet=ctx.createGain();this.wet.gain.value=.22;this.wet.connect(verb).connect(this.out);
+        this.noiseBuf=A.noise(2,'white').buffer;
+        // vinyl hiss
+        const hiss=A.noise(3,'pink');const hl=ctx.createBiquadFilter();hl.type='bandpass';hl.frequency.value=3500;hl.Q.value=.5;
+        const hg=ctx.createGain();hg.gain.value=.012;hiss.connect(hl).connect(hg).connect(this.out);hiss.start();
+      }
+      this.bpm=76;this.beat=60/this.bpm;this.step=0;this.next=ctx.currentTime+.15;this.bar=0;
+      this.prog=[ // ii–V–I–vi in D major, jazzy voicings (MIDI)
+        {root:40,notes:[52,55,59,62,64]},   // Em9
+        {root:45,notes:[52,55,57,61,64]},   // A13
+        {root:50,notes:[54,57,61,64,66]},   // Dmaj9
+        {root:47,notes:[54,57,59,62,66]},   // Bm9
+      ];
+      this.timer=setInterval(()=>this.tick(),30);
+    },
+    stop(){this.on=false;clearInterval(this.timer);},
+    hz(m){return 440*Math.pow(2,(m-69)/12);},
+    tick(){
+      const ctx=this.A.ctx;
+      while(this.next<ctx.currentTime+.25){this.play(this.step,this.next);
+        const sw=this.step%2===0?.62:.38; // swing 8ths
+        this.next+=this.beat*sw;this.step=(this.step+1)%32;}
+    },
+    play(step,t){
+      const beat8=step%8,barI=Math.floor(step/8),ch=this.prog[barI];
+      if(beat8===0)this.chord(ch.notes,t,this.beat*3.6,.05);
+      if(beat8===5&&Math.random()<.5)this.chord(ch.notes.slice(1),t,this.beat*1.2,.03);
+      // walking-ish bass
+      if(beat8%2===0){const deg=[0,7,12,10][beat8/2],alt=Math.random()<.25?(Math.random()<.5?-2:5):0;this.bass(ch.root+(beat8?deg+alt:0),t,this.beat*.9);}
+      // brushes & kick
+      if(beat8===0||(beat8===5&&Math.random()<.4))this.kick(t);
+      if(beat8===2||beat8===6)this.brush(t,.05,.18);
+      this.hat(t,beat8%2?.012:.02);
+      // sparse melody from chord tones (+1 octave)
+      if(Math.random()<(beat8%2?.12:.2)){const n=ch.notes[Math.floor(Math.random()*ch.notes.length)]+12;this.ep(n,t,this.beat*(.6+Math.random()),.028,true);}
+    },
+    ep(m,t,dur,vol,lead=false){ // electric piano: sine + soft bell partial, tremolo-free
+      const ctx=this.A.ctx,f=this.hz(m),g=ctx.createGain(),o=ctx.createOscillator(),o2=ctx.createOscillator(),g2=ctx.createGain();
+      o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*(lead?3:2);g2.gain.value=lead?.12:.25;
+      const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=lead?2600:1800;
+      o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g);g.connect(this.out);g.connect(this.wet);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(vol*.35,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      g2.gain.exponentialRampToValueAtTime(.001,t+.25);
+      o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05);
+    },
+    chord(notes,t,dur,vol){notes.forEach((m,i)=>this.ep(m,t+i*.012,dur,vol));},
+    bass(m,t,dur){
+      const ctx=this.A.ctx,o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+      o.type='triangle';o.frequency.value=this.hz(m);lp.type='lowpass';lp.frequency.value=600;
+      o.connect(lp).connect(g).connect(this.out);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.06,t+.2);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.start(t);o.stop(t+dur+.05);
+    },
+    kick(t){
+      const ctx=this.A.ctx,o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+      o.connect(g).connect(this.out);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.start(t);o.stop(t+.32);
+    },
+    noiseHit(t,vol,dur,type,freq,q=.7){
+      const ctx=this.A.ctx,s=ctx.createBufferSource();s.buffer=this.noiseBuf;
+      const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=ctx.createGain();
+      s.connect(f).connect(g).connect(this.out);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      s.start(t,Math.random()*1.5);s.stop(t+dur+.02);
+    },
+    brush(t,vol,dur){this.noiseHit(t,vol,dur,'bandpass',2200,.6);},
+    hat(t,vol){this.noiseHit(t,vol,.05,'highpass',7000);if(Math.random()<.04)this.noiseHit(t+Math.random()*.2,.03,.01,'highpass',1500);}, // + vinyl pop
+  },
+  noise(sec,type){
+    const ctx=this.ctx,n=ctx.sampleRate*sec,buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
+    let last=0,b0=0,b1=0,b2=0;
+    for(let i=0;i<n;i++){const w=Math.random()*2-1;
+      if(type==='brown'){last=(last+.02*w)/1.02;d[i]=last*3.5;}
+      else if(type==='pink'){b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;d[i]=(b0+b1+b2+w*.1848)*.2;}
+      else d[i]=w;}
+    const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;return s;
+  },
+  env(node,vol,dur,attack=.004){const g=this.ctx.createGain(),t=this.ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g).connect(this.master);return t;},
+  clink(vol=.1,f=3000){if(!this.ctx)return;for(const m of [1,1.51,2.3]){const o=this.ctx.createOscillator();o.type='sine';o.frequency.value=f*m;const t=this.env(o,vol/m,.7);o.start(t);o.stop(t+.75);}},
+  blip(){if(!this.ctx)return;const o=this.ctx.createOscillator();o.type='triangle';o.frequency.value=180+Math.random()*60;const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;o.connect(f);const t=this.env(f,.05,.06);o.start(t);o.stop(t+.08);},
+  pssht(){if(!this.ctx)return;const s=this.noise(1,'white');s.loop=false;const hp=this.ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=2600;s.connect(hp);const t=this.env(hp,.12,.45,.01);s.start(t);s.stop(t+.5);},
+  thud(){if(!this.ctx)return;const o=this.ctx.createOscillator();o.frequency.setValueAtTime(140,this.ctx.currentTime);o.frequency.exponentialRampToValueAtTime(60,this.ctx.currentTime+.15);const t=this.env(o,.18,.2);o.start(t);o.stop(t+.22);},
+  creak(){if(!this.ctx)return;const o=this.ctx.createOscillator();o.type='sawtooth';const t0=this.ctx.currentTime;o.frequency.setValueAtTime(95,t0);o.frequency.linearRampToValueAtTime(70,t0+.5);o.frequency.linearRampToValueAtTime(110,t0+1.1);
+    const bp=this.ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=6;o.connect(bp);const t=this.env(bp,.06,1.3,.1);o.start(t);o.stop(t+1.35);},
+  toggle(){this.on=!this.on;if(this.ctx){this.master.gain.setTargetAtTime(this.on?.9:0,this.ctx.currentTime,.08);if(this.on)this.ctx.resume();}
+    if(this.el)this.setSource(this.source,{save:false});
+    renderSnd();},
+};
+function renderMusic(){
+  const radio=audio.source==='radio',np=audio.nowPlaying;
+  const title=radio?(np||'Радіо Прищепкін'):'Лаунж-джаз від бару';
+  $('#npShort').textContent=radio?(np||'Радіо Прищепкін'):'Музика бару';
+  $('#npTitle').textContent=audio.on?title:'Звук вимкнено';
+  $('#npSub').innerHTML=radio?'<a href="https://radio.prischepkin.com/" target="_blank" rel="noopener">Радіо Прищепкін ↗</a> · наживо'
+    :(audio.radioDown?'Радіо зараз недоступне, тож грає своє':'Генерується просто зараз, щоразу трохи інакше');
+  $('#radioTag').classList.toggle('off',!audio.on);
+  $('#radioTag').title=radio&&np?`Зараз грає: ${np}`:'Що грає в барі';
+  document.querySelectorAll('.mp-o').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.src===audio.source)));
+}
+function toggleMusicPop(open){
+  const p=$('#musicPop');open=open??p.hidden;p.hidden=!open;$('#radioTag').setAttribute('aria-expanded',String(open));
+  if(open&&audio.source==='radio')audio.fetchMeta();
+}
+function renderSnd(){
+  $('#snd').innerHTML=audio.on
+    ?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'
+    :'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+  $('#snd').setAttribute('aria-label',audio.on?'Вимкнути звук':'Увімкнути звук');
+  renderMusic();
+}
+
+/* =====================================================================
+   DIALOG ENGINE
+   ===================================================================== */
+const dlg={el:$('#dialog'),text:$('#dlgText'),choices:$('#dlgChoices'),next:$('#dlgNext'),typing:false,timer:0,finish:null,advanceR:null,choiceR:null,token:0};
+function typeLine(str){
+  clearTimeout(dlg.timer);
+  const tok=++dlg.token;
+  return new Promise(res=>{
+    dlg.typing=true;dlg.text.textContent='';dlg.next.hidden=true;B.talking=true;
+    let i=0;
+    const done=()=>{if(tok!==dlg.token)return res();dlg.typing=false;dlg.text.textContent=str;B.talking=false;res();};
+    dlg.finish=()=>{clearTimeout(dlg.timer);done();};
+    const step=()=>{
+      if(tok!==dlg.token)return res();
+      i++;dlg.text.textContent=str.slice(0,i);
+      if(i%3===0&&str[i-1]!==' ')audio.blip();
+      if(i>=str.length)return done();
+      const ch=str[i-1];dlg.timer=setTimeout(step,/[.!?]/.test(ch)?180:/[,—:]/.test(ch)?90:21);
+    };
+    step();
+  });
+}
+function waitAdvance(){dlg.next.hidden=false;return new Promise(r=>dlg.advanceR=r);}
+function advance(){
+  if(dlg.typing&&dlg.finish){dlg.finish();return;}
+  if(dlg.advanceR){const r=dlg.advanceR;dlg.advanceR=null;dlg.next.hidden=true;r();}
+}
+async function say(lines,{last='wait'}={}){
+  lines=[].concat(lines);
+  for(let k=0;k<lines.length;k++){
+    await typeLine(lines[k]);
+    if(k<lines.length-1||last==='wait')await waitAdvance();
+  }
+}
+function choose(opts){
+  dlg.choices.innerHTML='';
+  return new Promise(res=>{
+    dlg.choiceR=o=>{dlg.choices.innerHTML='';dlg.choiceR=null;dlg.opts=null;res(o);};
+    dlg.opts=opts;
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button');b.className='choice'+(o.hot?' hot':'');b.style.animationDelay=(i*40)+'ms';
+      b.innerHTML=`<kbd>${i+1}</kbd><span>${o.t}</span>`;
+      b.onclick=e=>{e.stopPropagation();audio.clink(.03,1800);dlg.choiceR&&dlg.choiceR(o);};
+      dlg.choices.append(b);
+    });
+  });
+}
+
+/* =====================================================================
+   CONVERSATION FLOW
+   ===================================================================== */
+async function conversation(){
+  await sleep(400);
+  bartenderDo('wave');
+  await say(['О, нове обличчя на Лісопилці! Сідай, стружка не кусається.',
+             'Я Тарас, сьогодні за стійкою. Колись Lisopylka була маленькою броварнею, з неї й виріс Varvar.']);
+  await say('Маю для тебе свіжі варки і те, що розбирають найшвидше. З чого почнемо?',{last:'none'});
+  let first=true;
+  for(;;){
+    if(!first)await say(pick(MENU_LINES),{last:'none'});
+    first=false;
+    const c=await choose(MENU.map((m,i)=>({...m,hot:i<2})));
+    await handle(c.go);
+  }
+}
+async function handle(go){
+  if(TOPICS[go]){
+    const t=TOPICS[go];
+    await say(t.intro,{last:'none'});await sleep(650);
+    const added=await showcase(t.ids);
+    await say(added?pick(['Гарний вибір. Записав у рахунок.','Записав. Смак у тебе є.']):pick(['Нічого не зачепило? Буває. Маю ще дещо.','Подумай, я нікуди не дінусь.']),{last:'none'});
+    await sleep(700);
+    return;
+  }
+  if(go==='quiz'){
+    await say('Окей, два питання, і я знаю, що тобі наливати. Світле чи темне?',{last:'none'});
+    const a=await choose([{t:'Світле',go:'light'},{t:'Темне',go:'dark'},{t:'Без алкоголю',go:'zero'}]);
+    if(a.go==='zero'){await say('Тоді все просто.',{last:'none'});await sleep(500);await showcase(TOPICS.zero.ids);return;}
+    await say(a.go==='light'?'Світле, прийнято. А по відчуттях?':'Темне, поважаю. А по відчуттях?',{last:'none'});
+    const b=await choose([{t:'Легко і питко',go:'easy'},{t:'Щоб пробрало',go:'strong'},{t:'Щоб здивувало',go:'weird'}]);
+    await say(pick(['Так-так… Тоді тобі ось це.','Є в мене для тебе дещо. Дивись.']),{last:'none'});await sleep(600);
+    await showcase(QUIZ[a.go+'-'+b.go]);
+    return;
+  }
+  if(go==='tab'){
+    const n=[...tab.values()].reduce((a,b)=>a+b,0);
+    await say(n?'Тримай рахунок. Оформлюєш у магазині броварні, я тут тільки наливаю.':'Рахунок поки порожній. Але ж ніч ще молода.',{last:'none'});
+    if(n)openTab();
+    await sleep(900);return;
+  }
+  if(go==='saw'){await say('Пилку не чіпай, це талісман. Вона крутиться з першого дня, і ми боїмося її зупиняти.');return;}
+  if(go==='story'){await say('Lisopylka — так звалася наша перша маленька броварня. Назва лишилась, а пиво виросло у Varvar, з бочковою програмою і медалями з Лондона.');return;}
+  if(go==='chat'){await say(pick(['Я тут, якщо що. Кажи, що показати.','Пиво не для того, щоб втамувати спрагу, а щоб лишити враження. Так у нас кажуть.','Цікаво, скільки банок ти вже покрутив? Я рахую.']));return;}
+}
+
+/* =====================================================================
+   SHOWCASE (inspect products)
+   ===================================================================== */
+const show={items:[],ids:[],idx:0,zoom:1,vel:{x:0,y:0},lastInput:0,resolve:null,added:false};
+const live=new Set();
+const BACK_POINT=new V3(-.25,1.25,-.7);
+function showcase(ids){
+  return new Promise(resolve=>{
+    state.mode='show';document.body.classList.add('show');
+    show.ids=ids;show.idx=0;show.zoom=1;show.added=false;show.resolve=resolve;show.vel={x:0,y:0};
+    show.items=ids.map(getItem);
+    // lineup on the bar
+    const gap=.04,SL=.6,ws=show.items.map(it=>it.userData.size.x*SL);
+    let total=ws.reduce((a,b)=>a+b,0)+gap*(ws.length-1),x=-total/2;
+    const spawn=B.armR.hand.getWorldPosition(new V3());
+    show.items.forEach((it,i)=>{
+      const u=it.userData;u.slot.set(x+ws[i]/2,BAR_Y+u.size.y*SL/2+.001,-.3);x+=ws[i]+gap;
+      if(!live.has(it)){it.position.copy(spawn);it.scale.setScalar(.01);}
+      u.leaving=false;u.delay=performance.now()/1000+i*.12;
+      u.spin.quaternion.identity();
+      scene.add(it);live.add(it);
+    });
+    bartenderDo('present');audio.pssht();
+    $('#card').hidden=false;$('#hint').hidden=false;$('#card').classList.remove('more');
+    focus(0);
+    requestAnimationFrame(computeInsets);
+  });
+}
+function focus(i){
+  const n=show.items.length;show.idx=(i+n)%n;
+  const p=P[show.ids[show.idx]];
+  show.zoom=1;show.lastInput=performance.now()/1000;
+  fillCard(p);
+  typeLine(p.pitch);
+  if(state.mode==='show')audio.thud();
+}
+function exitShowcase(){
+  if(state.mode!=='show')return;
+  show.items.forEach(it=>it.userData.leaving=true);
+  state.mode='bar';document.body.classList.remove('show');
+  $('#card').hidden=true;$('#hint').hidden=true;
+  insets.target={r:0,b:0};
+  const r=show.resolve;show.resolve=null;r&&r(show.added);
+}
+const BADGE={'Новинка':'new','Топ':'top','Хіт':'hit','Бестселер':'best','Благодійне':'charity'};
+const KIND={can:'Банка',bottle:'Пляшка',box:'Подарунковий набір',pack:'Набір',glass:'Келих',opener:'Мерч'};
+function fillCard(p){
+  $('#cBadges').innerHTML=p.badges.map(b=>`<span class="badge b-${BADGE[b]}">${b}</span>`).join('');
+  $('#cName').textContent=p.name;
+  $('#cStyle').textContent=p.style;
+  $('#cMeta').innerHTML=[KIND[p.kind],p.abv!=null?(p.abv<=.5?'0.5% · б/а':p.abv.toFixed(1)+'% ABV'):null,p.vol].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
+  $('#cPitch').textContent=p.pitch;
+  $('#cDesc').textContent=p.desc;
+  const img=$('#cImg');img.parentElement.hidden=false;img.onerror=()=>img.parentElement.hidden=true;img.src=((p.kind==='can'||p.kind==='bottle')&&PH[p.id])||IMG+p.img;img.alt=p.name;
+  $('#cPrice').textContent='₴'+p.price;
+  $('#cOld').textContent=p.old?'₴'+p.old:'';
+  $('#cLink').href=SHOP+p.slug;
+  $('#cIdx').textContent=`${show.idx+1} / ${show.items.length}`;
+  renderAdd();
+}
+function renderAdd(){
+  if(state.mode!=='show'&&!show.items.length)return;
+  const id=show.ids[show.idx],q=tab.get(id)||0;
+  $('#cAdd').textContent=q?`✓ У рахунку · ${q}  +`:'+ У рахунок';
+}
+
+/* =====================================================================
+   TAB (bar bill)
+   ===================================================================== */
+const TAB_KEY='lisopylka-tab-v1';
+let tab=new Map();
+try{tab=new Map(JSON.parse(localStorage.getItem(TAB_KEY)||'[]').filter(([id])=>P[id]));}catch(e){}
+function saveTab(){try{localStorage.setItem(TAB_KEY,JSON.stringify([...tab]));}catch(e){}}
+function addToTab(id,d=1){
+  const q=(tab.get(id)||0)+d;q>0?tab.set(id,q):tab.delete(id);saveTab();renderTab();
+  if(d>0){audio.clink(.12,2600);const b=$('#tabBtn');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');}
+}
+function renderTab(){
+  let n=0,sum=0;const items=[...tab];
+  $('#tabList').innerHTML=items.length?items.map(([id,q])=>{const p=P[id];n+=q;sum+=q*p.price;
+    return `<li><span class="n"><a href="${SHOP+p.slug}" target="_blank" rel="noopener">${p.name} ↗</a></span><span class="p">₴${q*p.price}</span>
+      <span class="q"><button data-id="${id}" data-d="-1" aria-label="Менше">−</button>${q} × ₴${p.price}<button data-id="${id}" data-d="1" aria-label="Більше">+</button></span></li>`;}).join('')
+    :'<li class="empty">Поки порожньо. Попроси Тараса щось показати й натисни «У рахунок».</li>';
+  $('#tabCount').textContent=n;$('#tabTotal').textContent='₴'+sum;
+  renderAdd();
+}
+function openTab(){$('#tab').hidden=false;renderTab();}
+function closeTab(){$('#tab').hidden=true;}
+
+/* =====================================================================
+   CAMERA / VIEW OFFSET
+   ===================================================================== */
+const state={mode:'title',introT:0};
+const cam={pos:new V3(.35,1.75,11.8),look:new V3(0,2.0,7.1),tPos:new V3(),tLook:new V3()};
+const pointer={x:0,y:0,nx:0,ny:0,sx:0,sy:0};
+const insets={r:0,b:0,target:{r:0,b:0}};
+function computeInsets(){
+  if(state.mode!=='show'){if(!(state.mode==='bar'&&isMobile()))insets.target={r:0,b:0};return;}
+  const card=$('#card').getBoundingClientRect();
+  if(isMobile()){insets.target={r:0,b:Math.max(0,innerHeight-card.top-HUD_H)};}
+  else{const d=$('#dialog').getBoundingClientRect();insets.target={r:innerWidth-card.left,b:d.height?Math.max(0,innerHeight-d.top)*.8:0};}
+}
+function applyProjection(){
+  const w=innerWidth,h=innerHeight,R=insets.r,Bt=insets.b;
+  const fw=w+R,fh=h+Bt;
+  camera.aspect=fw/fh;
+  const F=baseFov();
+  camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(F/2))*fh/h));
+  if(R<.5&&Bt<.5){camera.clearViewOffset();camera.aspect=w/h;camera.fov=F;}
+  else camera.setViewOffset(fw,fh,R,Bt,w,h);
+  camera.updateProjectionMatrix();
+}
+const introPath=new THREE.CatmullRomCurve3([new V3(.35,1.75,11.8),new V3(0,1.64,8.4),new V3(.15,1.64,6.0),new V3(.35,1.6,3.6),new V3(.2,1.48,2.2),SEAT.pos.clone()]);
+const lookPath=new THREE.CatmullRomCurve3([new V3(0,2.0,7.1),new V3(0,1.6,4),new V3(0,1.5,.5),new V3(0,1.46,-.9),new V3(0,1.44,-.9),SEAT.look.clone()]);
+const INTRO_LEN=7.2;
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+const ray=new THREE.Raycaster();
+const ndc=new THREE.Vector2();
+let drag=null;const pts=new Map();let pinch0=0,zoom0=1;
+function setNdc(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);}
+function hotAt(e){
+  setNdc(e);ray.setFromCamera(ndc,camera);
+  const list=[world.chalk,world.taps,world.sawG,B.root,world.neon];
+  const hit=ray.intersectObjects(list,true)[0];if(!hit)return null;
+  let o=hit.object;while(o&&!o.userData.hot){if(o===world.neon)return{go:'story',tip:'Вивіска'};o=o.parent;}
+  return o?o.userData.hot:null;
+}
+function itemAt(e){
+  setNdc(e);ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(show.items,true)[0];if(!hit)return -1;
+  let o=hit.object;while(o&&!show.items.includes(o))o=o.parent;
+  return show.items.indexOf(o);
+}
+canvas.addEventListener('pointerdown',e=>{
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);zoom0=show.zoom;drag=null;return;}
+  drag={x:e.clientX,y:e.clientY,moved:0};canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  pointer.x=e.clientX/innerWidth*2-1;pointer.y=e.clientY/innerHeight*2-1;
+  if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&state.mode==='show'){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);show.zoom=clamp(zoom0*pinch0/d,.5,1.9);show.lastInput=performance.now()/1000;return;}
+  if(drag){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
+    if(state.mode==='show'&&drag.moved>4){rotateFocused(dx,dy);show.vel={x:dx,y:dy};show.lastInput=performance.now()/1000;canvas.style.cursor='grabbing';}
+    return;
+  }
+  // hover
+  const tip=$('#tip');
+  if(state.mode==='bar'&&dlg.choiceR&&dlg.opts===MENU_OPTS()){
+    const h=hotAt(e);
+    if(h){tip.textContent=h.tip;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.classList.add('on');canvas.style.cursor='pointer';return;}
+  } else if(state.mode==='show'){
+    const i=itemAt(e);if(i>=0&&i!==show.idx){tip.textContent=P[show.ids[i]].name;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.classList.add('on');canvas.style.cursor='pointer';return;}
+    canvas.style.cursor='grab';tip.classList.remove('on');return;
+  }
+  tip.classList.remove('on');canvas.style.cursor='';
+});
+function MENU_OPTS(){return dlg.opts&&dlg.opts.length===MENU.length?dlg.opts:null;}
+function endPointer(e){
+  pts.delete(e.pointerId);
+  if(!drag)return;const moved=drag.moved;drag=null;canvas.style.cursor=state.mode==='show'?'grab':'';
+  if(moved>6)return;
+  if(state.mode==='intro'){state.introT=Math.max(state.introT,INTRO_LEN-.6);return;}
+  if(state.mode==='bar'){
+    if(dlg.choiceR&&MENU_OPTS()){const h=hotAt(e);if(h){$('#tip').classList.remove('on');dlg.choiceR({go:h.go});return;}}
+    advance();return;
+  }
+  if(state.mode==='show'){const i=itemAt(e);if(i>=0&&i!==show.idx)focus(i);}
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('dblclick',()=>{if(state.mode==='show'){show.items[show.idx].userData.spin.quaternion.identity();show.zoom=1;show.vel={x:0,y:0};show.lastInput=performance.now()/1000;}});
+canvas.addEventListener('wheel',e=>{if(state.mode!=='show')return;e.preventDefault();show.zoom=clamp(show.zoom*Math.exp(e.deltaY*.0012),.5,1.9);show.lastInput=performance.now()/1000;},{passive:false});
+const _qx=new THREE.Quaternion(),_qy=new THREE.Quaternion(),AX=new V3(1,0,0),AY=new V3(0,1,0);
+function rotateFocused(dx,dy){
+  const it=show.items[show.idx];if(!it)return;
+  _qy.setFromAxisAngle(AY,dx*.011);_qx.setFromAxisAngle(AX,dy*.011);
+  it.userData.spin.quaternion.premultiply(_qy).premultiply(_qx);
+}
+dlg.el.addEventListener('click',()=>advance());
+addEventListener('keydown',e=>{
+  if(!$('#musicPop').hidden){if(e.key==='Escape'){toggleMusicPop(false);e.preventDefault();return;}if(e.target.closest&&e.target.closest('.music-w'))return;}
+  if(state.mode==='title'&&(e.key==='Enter')&&!$('#enter').disabled){enter();return;}
+  if(!$('#tab').hidden){if(e.key==='Escape')closeTab();return;}
+  if(state.mode==='intro'&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){state.introT=Math.max(state.introT,INTRO_LEN-.6);return;}
+  if(state.mode==='show'){
+    if(e.key==='ArrowRight'){focus(show.idx+1);e.preventDefault();}
+    else if(e.key==='ArrowLeft'){focus(show.idx-1);e.preventDefault();}
+    else if(e.key==='Escape'||e.key==='Backspace'){exitShowcase();e.preventDefault();}
+    else if(e.key==='+'||e.key==='='){addToTab(show.ids[show.idx]);show.added=true;}
+    return;
+  }
+  if(state.mode==='bar'){
+    const n=parseInt(e.key,10);
+    if(dlg.choiceR&&n>=1&&n<=dlg.opts.length){audio.clink(.03,1800);dlg.choiceR(dlg.opts[n-1]);return;}
+    if(e.key===' '||e.key==='Enter'){if(e.target.classList&&e.target.classList.contains('choice'))return;e.preventDefault();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();advance();}
+  }
+});
+$('#prev').onclick=()=>focus(show.idx-1);
+$('#next').onclick=()=>focus(show.idx+1);
+$('#back').onclick=()=>exitShowcase();
+$('#more').onclick=()=>{const c=$('#card');c.classList.toggle('more');$('#more').textContent=c.classList.contains('more')?'Згорнути ↑':'Детальніше ↓';requestAnimationFrame(computeInsets);};
+$('#cAdd').onclick=()=>{addToTab(show.ids[show.idx]);show.added=true;
+  const p=P[show.ids[show.idx]];typeLine(pick([`Записав. ₴${p.price} у рахунок.`,`${p.name}? Записую.`,'Є! Ще щось глянемо?']));};
+$('#tabBtn').onclick=openTab;$('#tabClose').onclick=closeTab;
+$('#tab').addEventListener('click',e=>{if(e.target.id==='tab')closeTab();});
+$('#tabList').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)addToTab(b.dataset.id,+b.dataset.d);});
+if(matchMedia('(hover:none)').matches)$('#hintS').textContent='Зі звуком · тягни банки пальцем, щоб роздивитись';
+$('#snd').onclick=()=>audio.toggle();
+$('#radioTag').onclick=e=>{e.stopPropagation();toggleMusicPop();};
+$('#musicPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.mp-o');if(!b)return;
+  if(!audio.on)audio.toggle();audio.setSource(b.dataset.src);audio.clink(.03,2100);});
+addEventListener('pointerdown',e=>{if(!$('#musicPop').hidden&&!e.target.closest('.music-w'))toggleMusicPop(false);});
+$('#skip').onclick=()=>{state.introT=Math.max(state.introT,INTRO_LEN-.6);};
+
+/* =====================================================================
+   START
+   ===================================================================== */
+function enter(){
+  if(state.mode!=='title')return;
+  audio.init();if(audio.ctx)audio.ctx.resume();
+  $('#title').classList.add('out');setTimeout(()=>$('#title').hidden=true,1000);
+  state.mode='intro';state.introT=reduceMotion?INTRO_LEN-.6:0;
+  $('#skip').hidden=false;
+  setTimeout(()=>audio.creak(),250);
+  setTimeout(()=>audio.openDoor(),300);
+}
+$('#enter').onclick=enter;
+function arrive(){
+  state.mode='bar';$('#skip').hidden=true;
+  cam.pos.copy(camera.position);
+  $('#hud').hidden=false;$('#dialog').hidden=false;
+  renderTab();renderSnd();
+  conversation();
+}
+
+/* =====================================================================
+   LOOP
+   ===================================================================== */
+let T=0,last=performance.now();
+const _p=new V3(),_l=new V3();
+function update(dt){
+  T+=dt;const now=performance.now()/1000;
+  // pointer smoothing
+  pointer.sx=damp(pointer.sx,pointer.x,3,dt);pointer.sy=damp(pointer.sy,pointer.y,3,dt);
+  // neon flicker
+  let f=1;if(Math.random()<.012)f=.35+Math.random()*.4;
+  world.neon.material.color.setScalar(world.neon.userData.base*f);
+  world.neonL.intensity=3*f;
+  world.openSign.material.color.setScalar(1.5*(Math.random()<.006?.4:1));
+  world.saw.rotation.z-=dt*.35;
+  // dust
+  const a=world.dust.geometry.attributes.position;
+  for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*(.015+(i%7)*.004);if(y>3.4)y=.3;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(T*.3+i)*.0006);}
+  a.needsUpdate=true;
+  updateBartender(dt,T);
+
+  // camera
+  if(state.mode==='title'){
+    _p.set(.35+Math.sin(T*.25)*.15,1.75+Math.sin(T*.4)*.02,11.8);_l.set(0,2.0,7.1);
+    camera.position.copy(_p);camera.lookAt(_l);
+  } else if(state.mode==='intro'){
+    state.introT+=dt;const t=state.introT;
+    world.door.rotation.y=easeIO(clamp((t-.3)/1.5,0,1))*1.75;
+    const u=easeIO(clamp((t-1.1)/(INTRO_LEN-1.6),0,1));
+    introPath.getPointAt(u,_p);lookPath.getPointAt(u,_l);
+    _p.y+=Math.sin(u*Math.PI*14)*.018*Math.sin(u*Math.PI);
+    camera.position.copy(_p);camera.lookAt(_l);
+    if(t>=INTRO_LEN){world.door.rotation.y=1.75;arrive();}
+  } else {
+    if(state.mode==='show'){
+      const it=show.items[show.idx];
+      const r=it?it.userData.radius:.1;
+      const t0=Math.tan(THREE.MathUtils.degToRad(baseFov()/2));
+      const tV=t0*Math.max(.3,(innerHeight-insets.target.b-(isMobile()?HUD_H*2:0))/innerHeight),tH=t0*Math.max(.3,(innerWidth-insets.target.r)/innerHeight);
+      const d=r/Math.min(tV,tH)*(isMobile()?1.95:2.4)*show.zoom;
+      cam.tPos.set(FOCUS.x+pointer.sx*.02,FOCUS.y+.04,FOCUS.z+d);
+      cam.tLook.set(FOCUS.x,FOCUS.y,FOCUS.z);
+    } else {
+      cam.tPos.copy(SEAT.pos);
+      cam.tLook.set(SEAT.look.x+pointer.sx*.45,SEAT.look.y-pointer.sy*.22,SEAT.look.z);
+    }
+    cam.pos.x=damp(cam.pos.x,cam.tPos.x,3.2,dt);cam.pos.y=damp(cam.pos.y,cam.tPos.y,3.2,dt);cam.pos.z=damp(cam.pos.z,cam.tPos.z,3.2,dt);
+    cam.look.x=damp(cam.look.x,cam.tLook.x,3.6,dt);cam.look.y=damp(cam.look.y,cam.tLook.y,3.6,dt);cam.look.z=damp(cam.look.z,cam.tLook.z,3.6,dt);
+    camera.position.copy(cam.pos);
+    camera.position.y+=Math.sin(T*.9)*.003;
+    camera.lookAt(cam.look);
+  }
+  // view offset (card/dialog insets)
+  if(state.mode==='bar'&&isMobile()){const d=dlg.el;insets.target={r:0,b:d.hidden?0:Math.min(innerHeight*.42,innerHeight-d.getBoundingClientRect().top)*.8};}
+  insets.r=damp(insets.r,insets.target.r,5,dt);insets.b=damp(insets.b,insets.target.b,5,dt);
+  applyProjection();
+
+  // items
+  for(const it of live){
+    const u=it.userData;
+    if(u.leaving){
+      it.position.x=damp(it.position.x,BACK_POINT.x,6,dt);it.position.y=damp(it.position.y,BACK_POINT.y,6,dt);it.position.z=damp(it.position.z,BACK_POINT.z,6,dt);
+      const s=damp(it.scale.x,0,7,dt);it.scale.setScalar(s);
+      if(s<.03){scene.remove(it);live.delete(it);}
+      continue;
+    }
+    if(now<u.delay)continue;
+    const focused=show.items[show.idx]===it;
+    const tx=focused?FOCUS.x:u.slot.x,ty=focused?FOCUS.y+Math.sin(T*1.6)*.006:u.slot.y,tz=focused?FOCUS.z:u.slot.z;
+    const L=focused?5:6;
+    it.position.x=damp(it.position.x,tx,L,dt);it.position.y=damp(it.position.y,ty,L,dt);it.position.z=damp(it.position.z,tz,L,dt);
+    it.scale.setScalar(damp(it.scale.x,focused?1:.6,6,dt));
+    if(focused){
+      if(!drag){
+        show.vel.x*=Math.exp(-3*dt);show.vel.y*=Math.exp(-3*dt);
+        if(Math.abs(show.vel.x)+Math.abs(show.vel.y)>.05)rotateFocused(show.vel.x*dt*60,show.vel.y*dt*60);
+        else if(now-show.lastInput>2.2){_qy.setFromAxisAngle(AY,dt*.5);u.spin.quaternion.premultiply(_qy);
+          // ease pitch back to upright
+          const e=new THREE.Euler().setFromQuaternion(u.spin.quaternion,'YXZ');e.x=damp(e.x,0,1.5,dt);e.z=damp(e.z,0,1.5,dt);u.spin.quaternion.setFromEuler(e);}
+      }
+    } else {
+      u.spin.quaternion.slerp(new THREE.Quaternion(),1-Math.exp(-4*dt));
+    }
+  }
+}
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  update(dt);
+  composer.render();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{
+  renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
+  bloom.setSize(innerWidth,innerHeight);computeInsets();
+});
+
+async function boot(){
+  try{await Promise.race([Promise.all(['700 40px eUkraineHead','500 40px eUkraineHead','400 20px Zakon','italic 400 20px Zakon','700 20px Zakon'].map(f=>document.fonts.load(f,'ЛІСОПИЛКА Varvar 0123'))),sleep(3500)]);}catch(e){}
+  await loadPhotos();
+  buildMaterials();buildWorld();buildBartender();
+  // pre-build a few items so the first showcase is instant
+  ['muscat','pinot','nisse','nc13','hoppy'].forEach(getItem);
+  renderSnd();renderTab();
+  camera.position.copy(cam.pos);camera.lookAt(cam.look);
+  requestAnimationFrame(frame);
+  const b=$('#enter');b.disabled=false;b.textContent='Зайти в бар →';b.focus({preventScroll:true});
+}
+boot();
+// debug hook
+window.__lis={audio,B,bartenderDo,state,show,P,scene,camera,focus,showcase,exitShowcase,enter};
+</script>
+</body>
+</html>
