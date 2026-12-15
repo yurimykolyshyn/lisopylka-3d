@@ -247,14 +247,14 @@ body.show #dialog{left:24px;right:432px;width:auto;max-width:780px;transform:non
   <div class="loc"><span class="dot"></span>Lisopylka <i>· Varvar Brew</i></div>
   <div class="hud-r">
     <div class="music-w">
-      <button id="radioTag" class="pill radio-tag" aria-haspopup="true" aria-expanded="false" title="Що грає в барі"><span class="eq"><i></i><i></i><i></i></span><span id="npShort">Радіо Прищепкін</span></button>
+      <button id="radioTag" class="pill radio-tag" aria-haspopup="true" aria-expanded="false" title="Що грає в барі"><span class="eq"><i></i><i></i><i></i></span><span id="npShort">Музика бару</span></button>
       <div id="musicPop" class="music-pop" hidden>
         <p class="mp-k">Зараз грає</p>
         <p id="npTitle" class="mp-t">…</p>
         <p id="npSub" class="mp-s"></p>
         <div class="mp-opts" role="radiogroup" aria-label="Музика в барі">
-          <button class="mp-o" data-src="radio" role="radio"><b>Радіо Прищепкін</b><span>Наживо, українська музика</span></button>
           <button class="mp-o" data-src="lounge" role="radio"><b>Музика бару</b><span>Лаунж-джаз, грає сам бар</span></button>
+          <button class="mp-o" data-src="radio" role="radio"><b>Радіо Прищепкін</b><span>Наживо, українська музика</span></button>
         </div>
       </div>
     </div>
@@ -1449,7 +1449,7 @@ const audio={ctx:null,master:null,on:true,
   // background bus: radio or the bar's own lounge music -> "door" lowpass -> duck gain -> master
   RADIO_URL:'https://aac.prischepkin.com:8443/radio',
   RADIO_META:'https://aac.prischepkin.com:8443/status-json.xsl',
-  source:localStorage.getItem('lisopylka-music')||'radio',
+  source:localStorage.getItem('lisopylka-music')||'lounge',
   nowPlaying:'',
   bus(){
     const ctx=this.ctx;
