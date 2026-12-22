@@ -2053,7 +2053,8 @@ canvas.addEventListener('pointermove',e=>{
   if(pts.size===2&&state.mode==='show'){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);show.zoom=clamp(zoom0*pinch0/d,.5,1.9);show.lastInput=performance.now()/1000;return;}
   if(drag){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
-    if(state.mode==='walk'){WALK.yaw-=dx*.0045;WALK.pitch=clamp(WALK.pitch-dy*.0035,-.55,.55);}
+    if(state.mode==='walk'){WALK.yaw+=dx*.0045;WALK.pitch=clamp(WALK.pitch-dy*.0035,-.55,.55);}
+    if(state.mode==='bar'){SEAT_VIEW.yaw=clamp(SEAT_VIEW.yaw+dx*.0035,-1.1,1.1);SEAT_VIEW.pitch=clamp(SEAT_VIEW.pitch-dy*.0025,-.3,.3);}
     if(state.mode==='show'&&drag.moved>4){rotateFocused(dx,dy);show.vel={x:dx,y:dy};show.lastInput=performance.now()/1000;canvas.style.cursor='grabbing';}
     return;
   }
@@ -2080,9 +2081,11 @@ function endPointer(e){
   }
   if(state.mode==='show'){const i=itemAt(e);if(i>=0&&i!==show.idx)focus(i);}
 }
+// the cursor is tracked across the whole window, so it still turns the view over the dialog and menu
+addEventListener('pointermove',e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=e.clientY/innerHeight*2-1;});
 canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',endPointer);
-canvas.addEventListener('dblclick',()=>{if(state.mode==='show'){show.items[show.idx].userData.spin.quaternion.identity();show.zoom=1;show.vel={x:0,y:0};show.lastInput=performance.now()/1000;}});
+canvas.addEventListener('dblclick',()=>{if(state.mode==='bar'){SEAT_VIEW.yaw=0;SEAT_VIEW.pitch=0;}if(state.mode==='show'){show.items[show.idx].userData.spin.quaternion.identity();show.zoom=1;show.vel={x:0,y:0};show.lastInput=performance.now()/1000;}});
 canvas.addEventListener('wheel',e=>{if(state.mode!=='show')return;e.preventDefault();show.zoom=clamp(show.zoom*Math.exp(e.deltaY*.0012),.5,1.9);show.lastInput=performance.now()/1000;},{passive:false});
 const _qx=new THREE.Quaternion(),_qy=new THREE.Quaternion(),AX=new V3(1,0,0),AY=new V3(0,1,0);
 function rotateFocused(dx,dy){
@@ -2240,6 +2243,9 @@ function arrive(){
 /* =====================================================================
    LOOP
    ===================================================================== */
+// seated look-around, offset from the default view (drag adds to it; the cursor adds on top on desktop)
+const SEAT_VIEW={yaw:0,pitch:0};
+const HOVER=matchMedia('(hover:hover)').matches;
 let T=0,last=performance.now();
 const _p=new V3(),_l=new V3();
 function update(dt){
@@ -2284,7 +2290,11 @@ function update(dt){
       cam.tLook.set(FOCUS.x,FOCUS.y,FOCUS.z);
     } else {
       cam.tPos.copy(SEAT.pos);
-      cam.tLook.set(SEAT.look.x+pointer.sx*.45,SEAT.look.y-pointer.sy*.22,SEAT.look.z);
+      // the head turns toward the cursor (desktop) and follows drags (touch and mouse)
+      const yaw=-Math.PI/2+clamp(SEAT_VIEW.yaw+(HOVER?pointer.sx*.6:0),-1.1,1.1);
+      const pitch=clamp(.066+SEAT_VIEW.pitch-(HOVER?pointer.sy*.25:0),-.4,.5);
+      const cpi=Math.cos(pitch);
+      cam.tLook.set(SEAT.pos.x+Math.sin(yaw)*cpi*2.2,SEAT.pos.y+Math.sin(pitch)*2.2,SEAT.pos.z-Math.cos(yaw)*cpi*2.2);
     }
     cam.pos.x=damp(cam.pos.x,cam.tPos.x,3.2,dt);cam.pos.y=damp(cam.pos.y,cam.tPos.y,3.2,dt);cam.pos.z=damp(cam.pos.z,cam.tPos.z,3.2,dt);
     cam.look.x=damp(cam.look.x,cam.tLook.x,3.6,dt);cam.look.y=damp(cam.look.y,cam.tLook.y,3.6,dt);cam.look.z=damp(cam.look.z,cam.tLook.z,3.6,dt);
