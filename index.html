@@ -170,6 +170,10 @@ body.touch #walkHint{display:none}
 #joy{display:none;position:fixed;left:18px;bottom:44vh;width:116px;height:116px;border-radius:50%;background:rgba(243,233,215,.08);border:1px solid var(--line);touch-action:none;backdrop-filter:blur(6px);z-index:5}
 #joyK{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(238,123,79,.6);border:1px solid rgba(243,233,215,.45);pointer-events:none}
 body.walk.touch #joy{display:block}
+body.walk #dialog{display:none}
+#walkSay{position:fixed;top:78px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 18px;font:500 15px/1.4 Zakon;color:var(--paper);box-shadow:0 12px 40px rgba(0,0,0,.45);animation:pop .4s ease both;pointer-events:none}
+#walkSay[hidden]{display:none}
+#walkSay b{display:block;font:700 12px Zakon;color:var(--orange);margin-bottom:4px}
 .loc-logo{height:24px;width:auto;vertical-align:middle;margin-left:2px}
 .inline-logo{height:.95em;width:auto;vertical-align:-.1em;margin:0 .12em}
 body.show #walkBtn{display:none}
@@ -299,6 +303,7 @@ body.show #walkBtn{display:none}
   <div id="dlgNext" hidden>▼</div>
 </div>
 
+<div id="walkSay" hidden><b>Тарас · бармен</b><span id="walkSayTxt"></span></div>
 <aside id="card" hidden aria-label="Товар">
   <div class="badges" id="cBadges"></div>
   <h2 id="cName"></h2>
@@ -1830,19 +1835,30 @@ function seasonalGoodbye(){
   return pick(SEASON_GOODBYES[key]);
 }
 let farewellPending=null;
+// while the guest walks the dialog is hidden, so Taras' words go to a short bubble at the top instead
+let walkSayTimer=0;
+function tarasSay(t){
+  if(state.mode!=='walk'){typeLine(t);return;}
+  const el=$('#walkSay');$('#walkSayTxt').textContent=t;el.hidden=false;
+  clearTimeout(walkSayTimer);walkSayTimer=setTimeout(()=>{el.hidden=true;},6000);
+}
 function farewell(){
   const t=seasonalGoodbye();
-  if(dlg.choiceR)typeLine(t);else farewellPending=t;
+  if(dlg.choiceR)tarasSay(t);else farewellPending=t;
 }
 // the menu waits for a choice; if nothing is picked for IDLE_MS, Taras speaks instead
 function chooseOrIdle(opts){
   return new Promise(res=>{
-    const timer=setTimeout(()=>{
+    let done=false;
+    const arm=()=>setTimeout(()=>{
+      if(done)return;
+      if(state.mode==='walk')return void arm();   // walking around the bar counts as interaction
       if(dlg.choiceR){dlg.choices.innerHTML='';dlg.choiceR=null;dlg.opts=null;}
       res('idle');
     },IDLE_MS);
-    choose(opts).then(c=>{clearTimeout(timer);res(c);});
-    if(farewellPending){typeLine(farewellPending);farewellPending=null;}
+    arm();
+    choose(opts).then(c=>{done=true;res(c);});
+    if(farewellPending){tarasSay(farewellPending);farewellPending=null;}
   });
 }
 async function conversation(){
