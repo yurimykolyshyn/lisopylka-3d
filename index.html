@@ -1103,8 +1103,8 @@ function buildWorld(){
   const rail=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,2.4,16),M.brass);rail.rotation.x=Math.PI/2;rail.position.set(-1.7,.24,5.9);scene.add(rail);
 
   // ---- beer fridges (west corner, and by the entrance)
-  box(.43,1.0,.6,M.steel,-3.215,.5,6.8);
-  box(.42,1.0,.47,M.steel,-0.63,.5,6.84);
+  fridge(-3.13,6.6,.9,.6);
+  fridge(-0.82,6.5,.7,.55);
 
   // ---- shelves w/ cans & bottles on the west wall
   const PAL=['#e9b53a','#1d1a1a','#bfe3e6','#2ba6a4','#b9d66b','#f7d046','#f4f1e8','#3e8e4e','#b85b63','#2f6db5','#ee8a2e','#c9ced4','#0f0f12','#e9eef2'];
@@ -1114,9 +1114,9 @@ function buildWorld(){
   const botIM=new THREE.InstancedMesh(new THREE.LatheGeometry(bottleProfile(),14),new THREE.MeshPhysicalMaterial({color:'#3d1d0c',roughness:.1,clearcoat:1,envMapIntensity:2}),90);
   const mtx=new THREE.Matrix4(),col=new THREE.Color();let ci=0,bi=0;
   for(const y of [1.45,1.85,2.25]){
-    box(.26,.04,2.6,M.darkWood,-3.3,y,5.5);
-    const led=new THREE.Mesh(new THREE.BoxGeometry(.01,.008,2.5),M.led);led.position.set(-3.16,y-.024,5.5);scene.add(led);
-    for(let z=4.25;z<6.75;){
+    box(.26,.04,1.8,M.darkWood,-3.3,y,5.1);
+    const led=new THREE.Mesh(new THREE.BoxGeometry(.01,.008,1.7),M.led);led.position.set(-3.16,y-.024,5.1);scene.add(led);
+    for(let z=4.25;z<6.0;){
       const q=rnd();
       if(q<.1){z+=.07;continue;}
       if(q<.3){mtx.makeTranslation(-3.3+(rnd()-.5)*.02,y+.02,z+.04);botIM.setMatrixAt(bi++,mtx);z+=.088;}
@@ -1129,7 +1129,7 @@ function buildWorld(){
   // ---- neon signs on the west wall, above the shelves
   const neon=neonPlane('ЛІСОПИЛКА',{w:2.4,h:.45,color:'#ff6a2b',core:'#ffe3c9'});neon.position.set(-3.25,2.92,5.5);neon.rotation.y=Math.PI/2;scene.add(neon);world.neon=neon;
   const neon2=neonPlane('VARVAR BREW',{w:1.2,h:.17,color:'#ffd9a0',core:'#fff6e8',font:'600 150px eUkraineHead'});neon2.position.set(-3.25,2.6,5.5);neon2.rotation.y=Math.PI/2;scene.add(neon2);world.neon2=neon2;
-  const neonL=new THREE.PointLight('#ff6a2b',1.0,5,2);neonL.position.set(-3.0,2.9,5.5);scene.add(neonL);world.neonL=neonL;
+  const neonL=new THREE.PointLight('#ff6a2b',.3,5,2);neonL.position.set(-3.0,2.9,5.5);scene.add(neonL);world.neonL=neonL;
 
   // ---- chalkboard on the north wall, by the toilet door
   const cb=new THREE.Group();cb.position.set(-2.6,1.85,4.23);scene.add(cb);
@@ -1195,12 +1195,10 @@ function buildWorld(){
   // coasters
   for(let i=0;i<6;i++)cyl(.05,.05,.004,std(i%2?'#ee7b4f':'#f3e9d7',.9),-2.1,BAR_Y+.002+i*.004,6.75,24);
 
-  // ---- hanging bulbs over the counter
-  for(const z of [4.9,5.9,6.9]){
-    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.95,6),M.black);cord.position.set(-2.1,3.0,z);scene.add(cord);
-    box(.05,.06,.05,M.brass,-2.1,2.53,z);
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.055,20,14),M.bulb);b.scale.y=1.3;b.position.set(-2.1,2.44,z);scene.add(b);
-  }
+  // ---- pendant shades like in the reference photos (over the counter and the high tables)
+  for(const z of [4.9,5.9,6.9])pendant(-2.1,2.36,z);
+  for(const [x,z] of [[1.22,4.95],[1.22,6.3],[2.11,6.3],[3.0,4.95],[3.0,6.3]])pendant(x,2.36,z);
+
   for(const z of [5.0,6.8]){const l=new THREE.PointLight('#ffb070',3.5,7,2);l.position.set(-2.0,2.3,z);scene.add(l);}
   const keyL=new THREE.PointLight('#ffb070',2.4,5,2);keyL.position.set(-1.6,2.2,5.9);scene.add(keyL);
   const spot=new THREE.SpotLight('#ffd9a8',10,6,.42,.8,2);spot.position.set(-1.2,3.35,5.9);spot.target.position.set(-2.2,1.15,5.9);
@@ -1251,6 +1249,35 @@ function buildWorld(){
   const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:.018,map:dotTex(),color:'#ffcf9a',transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));
   scene.add(dust);world.dust=dust;
 }
+// upright beer fridge: steel cabinet, glass door on the room side, four shelves of bottles
+function fridge(x,z,w,d){
+  const H=2.0,g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const glassF=new THREE.MeshPhysicalMaterial({color:'#dfeaf0',transparent:true,opacity:.16,roughness:.05,depthWrite:false});
+  const botM=new THREE.MeshPhysicalMaterial({color:'#4a2410',roughness:.12,clearcoat:1,envMapIntensity:1.5});
+  const bottleG=new THREE.LatheGeometry(bottleProfile(),14);
+  box(.02,H,w,M.steel,-d/2+.01,H/2,0,g);        // back panel
+  box(d,.03,w,M.steel,0,H,0,g);                 // top
+  box(d,.05,w,M.steel,0,.025,0,g);              // base
+  box(d,H,.03,M.steel,0,H/2,w/2-.015,g);        // side (+z)
+  box(d,H,.03,M.steel,0,H/2,-w/2+.015,g);       // side (-z)
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(w-.1,H-.2),glassF);glass.rotation.y=Math.PI/2;glass.position.set(d/2+.005,H/2,0);g.add(glass);
+  for(const y of [.25,.7,1.15,1.6]){
+    box(d-.1,.02,w-.1,M.steel,0,y,0,g);
+    const n=Math.floor((w-.14)/.1);
+    for(let i=0;i<n;i++){const b=new THREE.Mesh(bottleG,botM);b.position.set((Math.random()-.5)*.02,y+.01,-(w-.1)/2+.07+i*.1);g.add(b);}
+  }
+}
+// wooden pendant shade with an open bottom and a bulb inside (y0 = bottom of the shade)
+function pendant(x,y0,z){
+  const g=new THREE.Group();g.position.set(x,y0,z);scene.add(g);
+  const pts=[new THREE.Vector2(.05,.22),new THREE.Vector2(.12,.19),new THREE.Vector2(.26,.1),new THREE.Vector2(.42,0)];
+  const shadeM=M.wood.clone();shadeM.side=THREE.DoubleSide;
+  const shade=new THREE.Mesh(new THREE.LatheGeometry(pts,36),shadeM);shade.castShadow=true;g.add(shade);
+  const cordLen=3.6-(y0+.22);
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,cordLen,6),M.black);cord.position.set(0,.22+cordLen/2,0);g.add(cord);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),M.bulb);bulb.position.set(0,.08,0);g.add(bulb);
+  return g;
+}
 function neonPlane(text,{w,h,color,core,font='800 200px eUkraineHead'}){
   const W=2048,H=Math.round(2048*h/w);
   const tex=canvasTex(W,H,(g)=>{
@@ -1258,11 +1285,11 @@ function neonPlane(text,{w,h,color,core,font='800 200px eUkraineHead'}){
     const size=parseInt(font.split(' ')[1]);const wgt=font.split(' ')[0];
     const s=fitFont(g,text,wgt,'eUkraineHead',W-160,size);g.font=`${wgt} ${s}px eUkraineHead`;
     g.lineJoin='round';
-    g.shadowColor=color;g.shadowBlur=50;g.strokeStyle=color;g.lineWidth=s*.09;g.strokeText(text,W/2,H/2);
-    g.shadowBlur=16;g.lineWidth=s*.035;g.strokeStyle=core;g.strokeText(text,W/2,H/2);
+    g.shadowColor=color;g.shadowBlur=12;g.strokeStyle=color;g.lineWidth=s*.09;g.strokeText(text,W/2,H/2);
+    g.shadowBlur=6;g.lineWidth=s*.035;g.strokeStyle=core;g.strokeText(text,W/2,H/2);
   });
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,color:new THREE.Color(1.5,1.5,1.5),fog:false}));
-  m.userData.base=1.5;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,color:new THREE.Color(1,1,1),fog:false}));
+  m.userData.base=1;
   return m;
 }
 function chalkTex(){
