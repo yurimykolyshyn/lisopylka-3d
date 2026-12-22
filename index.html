@@ -1036,7 +1036,7 @@ function buildWorld(){
 
   // ---- floor and ceiling (interior and summer area share one floor)
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,22),M.floor);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,4.1);floor.receiveShadow=true;scene.add(floor);
-  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(16,6),M.ceil);ceil.rotation.x=Math.PI/2;ceil.position.set(0,3.6,4.1);scene.add(ceil);
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(16,6),ceilWoodM());ceil.rotation.x=Math.PI/2;ceil.position.set(0,3.6,4.1);scene.add(ceil);
   for(let x=-7.5;x<=7.5;x+=2.5)box(.18,.26,6,M.darkWood,x,3.47,4.1);
 
   // ---- shell: north, west and east outer walls
@@ -1085,7 +1085,7 @@ function buildWorld(){
   // ---- exterior: lamp, sign, open neon
   box(.16,.08,.2,M.black,0,2.48,7.32);
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),M.bulb);lamp.position.set(0,2.4,7.38);scene.add(lamp);
-  const lampL=new THREE.PointLight('#ffb36b',2.5,7,2);lampL.position.set(0,2.3,7.6);scene.add(lampL);
+  const lampL=world.lampL=new THREE.PointLight('#ffb36b',2.5,7,2);lampL.position.set(0,2.3,7.6);scene.add(lampL);
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(1024,256,(g,W,H)=>{
     const r=mulberry32(3);g.fillStyle='#5a3a22';g.fillRect(0,0,W,H);
     for(let i=0;i<4;i++){g.fillStyle=`hsl(26,35%,${20+r()*8}%)`;g.fillRect(0,i*64,W,62);}
@@ -1206,7 +1206,7 @@ function buildWorld(){
   const spot=new THREE.SpotLight('#ffe2bf',16,6,.42,.8,2);spot.position.set(-1.2,3.35,5.9);spot.target.position.set(-2.2,1.15,5.9);
   spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0004;spot.shadow.camera.near=.5;spot.shadow.camera.far=6;
   scene.add(spot,spot.target);world.spot=spot;
-  scene.add(new THREE.HemisphereLight('#ffd7ae','#1a110b',.35));
+  world.hemi=new THREE.HemisphereLight('#ffd7ae','#1a110b',.35);scene.add(world.hemi);
   const fill=new THREE.PointLight('#ff9a5c',3,8,2);fill.position.set(0.5,2.6,6.5);scene.add(fill);
 
   // ---- stools: three at the counter (the middle one is the player's seat), one per high table
@@ -1236,6 +1236,13 @@ function buildWorld(){
   const logs=new THREE.Group();logs.position.set(7.2,0,9.0);scene.add(logs);
   let row=0;for(const n of [4,3,2,1]){for(let i=0;i<n;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,1.4,18),[M.bark,M.logEnd,M.logEnd]);l.rotation.x=Math.PI/2;l.rotation.z=.0;l.position.set((i-(n-1)/2)*.31,.15+row*.27,0);l.castShadow=true;logs.add(l);}row++;}
   logs.rotation.y=Math.PI/2;
+
+  // ---- precipitation over the summer area (driven by live weather, see updateEnv)
+  const PN=700,pp=new Float32Array(PN*3),pr=mulberry32(41);
+  for(let i=0;i<PN;i++){pp[i*3]=(pr()-.5)*18;pp[i*3+1]=pr()*4;pp[i*3+2]=7.4+pr()*6.6;}
+  const pg2=new THREE.BufferGeometry();pg2.setAttribute('position',new THREE.BufferAttribute(pp,3));
+  world.precip=new THREE.Points(pg2,new THREE.PointsMaterial({size:.03,color:'#cfe0ee',transparent:true,opacity:0,depthWrite:false}));
+  scene.add(world.precip);
 
   // ---- dust
   const N=420,pos=new Float32Array(N*3),r=mulberry32(99);
@@ -2037,6 +2044,7 @@ function update(dt){
   for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*(.015+(i%7)*.004);if(y>3.4)y=.3;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(T*.3+i)*.0006);}
   a.needsUpdate=true;
   updateBartender(dt,T);
+  updateEnv(dt);
 
   // camera
   if(state.mode==='title'){
@@ -2168,7 +2176,7 @@ function setWxKind(code){
   else if(code===45||code===48)k='fog';
   else if(code>=2&&code<=3)k='cloud';
   if(k!==wxFx.kind){wxFx.kind=k;wxFx.parts=[];}
-  document.body.dataset.wx=k;
+  document.body.dataset.wx=k;applyEnv();
 }
 function sizeFx(){const d=Math.min(devicePixelRatio||1,2);wxFx.cv.width=innerWidth*d;wxFx.cv.height=innerHeight*d;wxFx.ctx.setTransform(d,0,0,d,0,0);}
 function spawnPart(){const z=Math.random();return {x:Math.random()*innerWidth,y:Math.random()*innerHeight,z,v:wxFx.kind==='snow'?(40+z*50):(520+z*520),sw:Math.random()*6.28};}
@@ -2197,7 +2205,60 @@ function wxTick(now){
     if(wxFx.flash>.01){c.fillStyle=`rgba(205,220,255,${wxFx.flash*.22})`;c.fillRect(0,0,W,H);wxFx.flash*=.86;}
   }
 }
-function startWx(){sizeFx();renderWx();loadWeather();setInterval(renderWx,30000);setInterval(loadWeather,600000);requestAnimationFrame(wxTick);}
+/* =====================================================================
+   WOOD CEILING AND OUTDOOR ENVIRONMENT
+   Sky, light and rain/snow follow the bar's time of day and live weather.
+   ===================================================================== */
+// wood-plank ceiling: planks run along x, slightly different tones, dark seams and butt joints
+function ceilWoodM(){
+  const r=mulberry32(12);
+  const tex=canvasTex(1024,384,(g,W,H)=>{
+    const PW=9;
+    for(let x=0;x<W;x+=PW){
+      const v=.82+r()*.2;
+      g.fillStyle=`rgb(${Math.round(150*v)},${Math.round(104*v)},${Math.round(62*v)})`;
+      g.fillRect(x,0,PW,H);
+      g.fillStyle='rgba(40,24,12,.55)';g.fillRect(x,0,1.5,H);
+      for(let y=0;y<H;y+=60+r()*120){g.fillStyle='rgba(60,36,18,.18)';g.fillRect(x,y,PW,2);}
+    }
+  });
+  return new THREE.MeshStandardMaterial({map:tex,roughness:.85});
+}
+// sky colour, hemisphere light and street lamp by phase of the day at the bar
+const SKYS={
+  day:{sky:'#8fa6ba',hemi:'#e4edf6',k:.5,lamp:1.0},
+  dusk:{sky:'#3e2d3e',hemi:'#ffb07a',k:.36,lamp:2.2},
+  night:{sky:'#070b15',hemi:'#2b3c5e',k:.22,lamp:3.2}
+};
+const SKY_GREY='#5b6269', SKY_SNOW='#c4ced6';
+let envKind='clear';
+function applyEnv(){
+  if(!world.hemi)return;
+  const now=barClock();
+  const isDay=wx?wx.day:!(now.min<7*60||now.min>=21*60);
+  const phase=!isDay?'night':(now.min>=17*60||now.min<8*60)?'dusk':'day';
+  const E=SKYS[phase],k=wxFx.kind;
+  const c=new THREE.Color(E.sky);
+  let inten=E.k;
+  if(k==='cloud'||k==='fog')c.lerp(new THREE.Color(SKY_GREY),.4);
+  if(k==='rain'||k==='storm'){c.lerp(new THREE.Color(SKY_GREY),.6);inten*=.7;}
+  if(k==='snow')c.lerp(new THREE.Color(SKY_SNOW),.35);
+  scene.background.copy(c);scene.fog.color.copy(c);
+  world.hemi.color.set(E.hemi);world.hemi.intensity=inten;
+  world.lampL.intensity=E.lamp;
+  envKind=k;
+}
+function updateEnv(dt){
+  const p=world.precip;if(!p)return;
+  const fall=envKind==='snow'?.9:(envKind==='rain'||envKind==='storm')?4.5:0;
+  p.material.opacity=damp(p.material.opacity,fall?(envKind==='snow'?.9:.55):0,2,dt);
+  p.material.size=envKind==='snow'?.06:.03;
+  if(!fall&&p.material.opacity<.01)return;
+  const a=p.geometry.attributes.position.array;
+  for(let i=0;i<a.length;i+=3){a[i+1]-=fall*dt;if(a[i+1]<0)a[i+1]=4;}
+  p.geometry.attributes.position.needsUpdate=true;
+}
+function startWx(){sizeFx();renderWx();loadWeather();setInterval(()=>{renderWx();applyEnv();},30000);setInterval(loadWeather,600000);requestAnimationFrame(wxTick);}
 addEventListener('resize',sizeFx);
 
 async function boot(){
@@ -2210,7 +2271,7 @@ async function boot(){
   renderSnd();renderTab();
   camera.position.copy(cam.pos);camera.lookAt(cam.look);
   requestAnimationFrame(frame);
-  const b=$('#enter');b.disabled=false;b.textContent='Зайти в бар →';b.focus({preventScroll:true});
+  applyEnv();const b=$('#enter');b.disabled=false;b.textContent='Зайти в бар →';b.focus({preventScroll:true});
 }
 boot();
 // debug hook
