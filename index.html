@@ -1059,6 +1059,8 @@ function getItem(id){
    ===================================================================== */
 const BAR_Y = 1.08;
 const SEAT = {pos:new V3(-1.3,1.36,5.9), look:new V3(-3.4,1.5,5.9)};
+// high tables (x, z); each has a stool on its west side
+const HIGH_TABLES=[[1.22,4.95],[3.0,4.95],[1.0,6.3],[2.2,6.3],[3.4,6.3]];
 const FOCUS = new V3(-2.1,1.44,5.9); const VIEW = new V3(1,0,0); // showcase camera stands on the customers' side (east) of the product
 const world = {};
 function box(w,h,d,mat,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
@@ -1070,7 +1072,16 @@ function buildWorld(){
   // covered terrace x -8..-3.43, summer area in front of the building (z > 7.1).
   const glassM=new THREE.MeshPhysicalMaterial({color:'#cfe9ea',transparent:true,opacity:.13,roughness:.04,metalness:0,depthWrite:false});
   const wallPlane=(w,h,mat,x,y,z,ry=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;scene.add(m);return m;};
-  const highTable=(x,z)=>{cyl(.32,.32,.04,M.darkWood,x,1.05,z,28);cyl(.03,.03,1,M.black,x,.53,z,10);cyl(.2,.2,.03,M.black,x,.015,z,24);};
+  // rectangular plank top on two steel trestles, as in the reference photo
+  const highTable=(x,z)=>{
+    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    box(.8,.045,.6,M.wood,0,1.05,0,g);
+    for(const sx of [-.3,.3]){
+      box(.03,1.02,.5,M.black,sx,.51,0,g);
+      box(.03,.04,.66,M.black,sx,.02,0,g);
+    }
+    box(.6,.03,.03,M.black,0,.3,0,g);
+  };
 
   // ---- floor and ceiling (interior and summer area share one floor)
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,22),M.floor);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,4.1);floor.receiveShadow=true;scene.add(floor);
@@ -1234,7 +1245,7 @@ function buildWorld(){
 
   // ---- pendant shades like in the reference photos (over the counter and the high tables)
   for(const z of [4.9,5.9,6.9])pendant(-2.1,2.36,z);
-  for(const [x,z] of [[1.22,4.95],[1.22,6.3],[2.11,6.3],[3.0,4.95],[3.0,6.3]])pendant(x,2.36,z);
+  for(const [x,z] of HIGH_TABLES)pendant(x,2.36,z);
 
   for(const z of [5.0,6.8]){const l=new THREE.PointLight('#ffb070',3.5,7,2);l.position.set(-2.0,2.3,z);scene.add(l);}
   const keyL=new THREE.PointLight('#ffb070',2.4,5,2);keyL.position.set(-1.6,2.2,5.9);scene.add(keyL);
@@ -1247,7 +1258,7 @@ function buildWorld(){
   // ---- stools: three at the counter (the middle one is the player's seat), one per high table
   for(const z of [4.9,6.8])stool(-1.35,z,false);
   stool(-1.35,5.9,true);
-  for(const [x,z] of [[1.22,4.95],[1.22,6.3],[2.11,6.3],[3.0,4.95],[3.0,6.3]]){highTable(x,z);stool(x-.55,z,false);}
+  for(const [x,z] of HIGH_TABLES){highTable(x,z);stool(x-.6,z,false);}
 
   // ---- brewery: six tanks (plan circles)
   for(const [x,z] of [[3.7,3.5],[4.3,3.5],[4.9,3.5],[6.1,1.8],[6.7,1.8],[7.2,1.8]]){
@@ -2150,9 +2161,9 @@ const WALK_BOXES=[
   [-1.1,-0.545,6.15,6.85],  // second beer fridge
 ];
 for(const z of [4.9,5.9,6.8])WALK_BOXES.push([-1.55,-1.15,z-.2,z+.2]);   // counter stools
-for(const [x,z] of [[1.22,4.95],[1.22,6.3],[2.11,6.3],[3.0,4.95],[3.0,6.3]]){
-  WALK_BOXES.push([x-.45,x+.45,z-.45,z+.45]);   // high table
-  WALK_BOXES.push([x-.75,x-.35,z-.2,z+.2]);     // its stool
+for(const [x,z] of HIGH_TABLES){
+  WALK_BOXES.push([x-.4,x+.4,z-.3,z+.3]);       // high table
+  WALK_BOXES.push([x-.8,x-.4,z-.2,z+.2]);       // its stool
 }
 function walkBlock(x,z){
   const r=WALK.r;
