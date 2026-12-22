@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Лісопилка · бар Varvar Brew — 3D-меню магазину</title>
+<title>Лісопилка · бар — 3D-меню магазину</title>
 <!-- e-Ukraine Head © Ministry of Digital Transformation of Ukraine, CC BY 4.0; Zakon Text © Ministry of Culture of Ukraine, free for use -->
 <style>
 @font-face{font-family:Zakon;src:url(assets/fonts/Zakon-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
@@ -163,6 +163,16 @@ body.show #dialog{left:24px;right:432px;width:auto;max-width:780px;transform:non
 .small{font-size:12.5px;line-height:1.5;color:var(--muted)}
 .t-credit{margin-top:28px;font-size:11px;color:var(--muted);opacity:.7}.t-credit a{color:inherit}
 
+#walkHint{position:fixed;left:24px;top:78px;font:500 12.5px/1.4 Zakon;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:9px 13px;border-radius:999px;backdrop-filter:blur(8px)}
+#walkHint .h-touch{display:none}
+@media (hover:none){#walkHint .h-desk{display:none}#walkHint .h-touch{display:inline}}
+body.touch #walkHint{display:none}
+#joy{display:none;position:fixed;left:18px;bottom:44vh;width:116px;height:116px;border-radius:50%;background:rgba(243,233,215,.08);border:1px solid var(--line);touch-action:none;backdrop-filter:blur(6px);z-index:5}
+#joyK{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(238,123,79,.6);border:1px solid rgba(243,233,215,.45);pointer-events:none}
+body.walk.touch #joy{display:block}
+.loc-logo{height:24px;width:auto;vertical-align:middle;margin-left:2px}
+.inline-logo{height:.95em;width:auto;vertical-align:-.1em;margin:0 .12em}
+body.show #walkBtn{display:none}
 #tip{position:fixed;pointer-events:none;font:700 12px/1 Zakon;background:var(--paper);color:#170d08;padding:7px 10px;border-radius:999px;transform:translate(14px,14px);opacity:0;transition:opacity .15s}
 #tip.on{opacity:1}
 #skip{position:fixed;right:22px;bottom:22px}
@@ -246,10 +256,10 @@ body.show #dialog{left:24px;right:432px;width:auto;max-width:780px;transform:non
   <div class="t-photo" aria-hidden="true"><img src="assets/exterior.jpg" alt=""></div>
   <canvas id="wxfx" aria-hidden="true"></canvas>
   <div class="t-inner">
-    <p class="eyebrow">Varvar Brew · Київ, вул. Старосільська, 1Е</p>
+    <p class="eyebrow">Лісопилка · Київ, вул. Старосільська, 1Е</p>
     <h1 class="sr">Лісопилка · бар броварні Varvar</h1>
     <img class="t-logo" src="assets/logo.png" alt="Lisopylka · House Craftbeer">
-    <p class="t-sub">бар броварні Varvar</p>
+    <p class="t-sub">бар броварні <img class="inline-logo" src="assets/varvar-logo.svg" alt="Varvar"></p>
     <p class="t-wx" aria-live="polite"><span id="wxTime">--:--</span><span class="sep">·</span><span id="wxOpen"></span><span class="sep">·</span><span id="wxTxt">погода…</span></p>
     <p class="lead">Заходь, сідай за стійку. Бармен Тарас покаже новинки й топові позиції з магазину Varvar, а кожну банку можна взяти й покрутити з усіх боків.</p>
     <div class="t-row">
@@ -262,8 +272,9 @@ body.show #dialog{left:24px;right:432px;width:auto;max-width:780px;transform:non
 <button id="skip" class="btn" hidden>Пропустити →</button>
 
 <header id="hud" hidden>
-  <div class="loc"><span class="dot"></span>Lisopylka <i>· Varvar Brew</i></div>
+  <div class="loc"><span class="dot"></span><img class="loc-logo" src="assets/logo.png" alt="Лісопилка"></div>
   <div class="hud-r">
+    <button id="walkBtn" class="pill" aria-pressed="false">Пройтися</button>
     <div class="music-w">
       <button id="radioTag" class="pill radio-tag" aria-haspopup="true" aria-expanded="false" title="Що грає в барі"><span class="eq"><i></i><i></i><i></i></span><span id="npShort">Музика бару</span></button>
       <div id="musicPop" class="music-pop" hidden>
@@ -311,6 +322,8 @@ body.show #dialog{left:24px;right:432px;width:auto;max-width:780px;transform:non
   </nav>
   <button id="back" class="link">← Повернутись до розмови <span style="opacity:.6">(Esc)</span></button>
 </aside>
+<div id="walkHint" hidden><span class="h-desk">WASD або стрілки — ходити · тягни мишею, щоб дивитися · Esc — сісти за стійку</span><span class="h-touch">Тягни пальцем, щоб дивитися</span></div>
+<div id="joy"><div id="joyK"></div></div>
 <div id="hint" hidden><span class="h-desk">Тягни, щоб крутити · колесо або щипок для зуму · подвійний клік скидає</span><span class="h-touch">Тягни пальцем, щоб крутити · щипок для зуму</span></div>
 
 <div id="tab" hidden>
@@ -547,6 +560,27 @@ function canvasTex(w,h,draw,{repeat,srgb=true}={}){
 }
 function rep(tex,x,y){const t=tex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);t.needsUpdate=true;return t;}
 function setLS(g,v){try{g.letterSpacing=v;}catch(e){}}
+/* logos: the Varvar mark (product brand) and the Lisopylka mark (the bar) */
+const LOGO={};
+function loadLogos(){
+  const one=(key,src)=>new Promise(res=>{const im=new Image();im.onload=()=>{LOGO[key]=im;res();};im.onerror=()=>res();im.src=src;});
+  return Promise.race([Promise.all([one('varvar','assets/varvar-logo.svg'),one('lisopylka','assets/logo.png')]),sleep(4000)]);
+}
+const _logoCache={};
+// draws a logo recoloured to `color`, height h px, centred on (x,y); align 'left' puts x at the left edge
+function drawLogo(g,key,color,x,y,h,align='center'){
+  const im=LOGO[key];if(!im)return;
+  const k=key+'|'+color+'|'+Math.round(h);
+  let c=_logoCache[k];
+  if(!c){
+    const w=Math.round(h*im.naturalWidth/im.naturalHeight);
+    c=document.createElement('canvas');c.width=w;c.height=Math.round(h);
+    const t=c.getContext('2d');t.drawImage(im,0,0,c.width,c.height);
+    t.globalCompositeOperation='source-in';t.fillStyle=color;t.fillRect(0,0,c.width,c.height);
+    _logoCache[k]=c;
+  }
+  g.drawImage(c,align==='left'?x:x-c.width/2,y-c.height/2);
+}
 function fitFont(g,text,weight,family,maxW,maxSize,minSize=10){
   let s=maxSize;
   for(;s>minSize;s-=2){g.font=`${weight} ${s}px ${family}`;if(g.measureText(text).width<=maxW)break;}
@@ -609,8 +643,7 @@ function apronTex(){
     g.setLineDash([10,8]);g.strokeStyle='rgba(243,233,215,.55)';g.lineWidth=3;g.strokeRect(22,22,W-44,H-44);g.setLineDash([]);
     // pocket
     g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(150,300,212,130);
-    g.fillStyle='rgba(243,233,215,.85)';g.font='800 120px eUkraineHead';g.textAlign='center';g.textBaseline='middle';g.fillText('V',W/2,190);
-    g.font='800 26px eUkraineHead';setLS(g,'6px');g.fillText('VARVAR',W/2,270);
+    g.fillStyle='rgba(243,233,215,.85)';g.font='800 120px eUkraineHead';g.textAlign='center';g.textBaseline='middle';drawLogo(g,'lisopylka','rgba(243,233,215,.85)',W/2,190,96);
   });
 }
 function logEndTex(){
@@ -654,7 +687,7 @@ function canLabelTex(c,key){
     // bands
     g.fillStyle=c.fg;g.fillRect(0,0,W,40);g.fillRect(0,H-40,W,40);
     g.fillStyle=c.bg;g.textAlign='center';g.textBaseline='middle';g.font='800 20px eUkraineHead';setLS(g,'5px');
-    for(let x=128;x<W;x+=256)g.fillText('VARVAR BREW',x,21);
+    for(let x=128;x<W;x+=256)drawLogo(g,'varvar',c.bg,x,21,26);
     g.font='600 18px Zakon';setLS(g,'4px');
     for(let x=0;x<W;x+=512)g.fillText('KYIV · UKRAINE · 0.33 L',x+256,H-20);
     setLS(g,'0px');
@@ -676,7 +709,7 @@ function canLabelTex(c,key){
     for(let x=0,bx=110;x<70;){const w=1+Math.floor(r()*4);g.fillRect(bx+x,330,w,70);x+=w+1+Math.floor(r()*3);}
     g.font='600 15px Zakon';g.textAlign='left';
     ['Пиво · Varvar Brew','Зварено в Києві','Зберігати в прохолоді','Lisopylka edition'].forEach((t,i)=>g.fillText(t,60,140+i*26));
-    g.textAlign='center';g.font='800 64px eUkraineHead';g.globalAlpha=.9;g.fillText('V',W-120,240);g.globalAlpha=1;
+    g.textAlign='center';g.font='800 64px eUkraineHead';g.globalAlpha=.9;drawLogo(g,'varvar',c.fg,W-120,240,120);g.globalAlpha=1;
   });
 }
 function bottleLabelTex(p){
@@ -686,8 +719,8 @@ function bottleLabelTex(p){
     for(let i=0;i<5000;i++){g.fillStyle=`rgba(0,0,0,${r()*.05})`;g.fillRect(r()*W,r()*H,2,2);}
     g.strokeStyle=c.fg;g.globalAlpha=.75;g.lineWidth=3;g.strokeRect(24,24,W-48,H-48);g.lineWidth=1.5;g.strokeRect(36,36,W-72,H-72);g.globalAlpha=1;
     g.fillStyle=c.fg;g.textAlign='center';g.textBaseline='middle';
-    g.font='800 26px eUkraineHead';setLS(g,'8px');g.fillText('VARVAR BREW',W/2,88);
-    g.font='600 18px Zakon';setLS(g,'6px');g.fillStyle=c.accent;g.fillText(c.series,W/2,124);setLS(g,'0px');
+    drawLogo(g,'varvar',c.fg,W/2,92,96);
+    g.font='600 18px Zakon';setLS(g,'6px');g.fillStyle=c.accent;g.fillText(c.series,W/2,158);setLS(g,'0px');
     // emblem
     const ex=W/2,ey=250;g.strokeStyle=c.fg;g.lineWidth=3;g.beginPath();g.arc(ex,ey,82,0,7);g.stroke();
     if(c.emblem==='grapes'){
@@ -697,7 +730,7 @@ function bottleLabelTex(p){
     } else {
       g.strokeStyle=c.accent;g.lineWidth=5;g.beginPath();g.ellipse(ex,ey,48,58,0,0,7);g.stroke();
       [-30,0,30].forEach(y=>{g.beginPath();g.moveTo(ex-46+Math.abs(y)*.25,ey+y);g.lineTo(ex+46-Math.abs(y)*.25,ey+y);g.stroke();});
-      g.fillStyle=c.fg;g.font='800 30px eUkraineHead';g.fillText('V',ex,ey+2);
+      g.fillStyle=c.fg;g.font='800 30px eUkraineHead';drawLogo(g,'varvar',c.fg,ex,ey+2,58);
     }
     g.fillStyle=c.fg;
     const lines=c.name.split('\n');
@@ -788,7 +821,7 @@ function boxFaceTex(cfg,face,W,H){
       drawPattern(g,'snow',0,0,W,H,'#ffffff',.18,r);
       if(face==='front'){
         g.fillStyle=cfg.fg;g.font='800 56px eUkraineHead';fitFont(g,cfg.title,800,'eUkraineHead',W-120,60);g.fillText(cfg.title,W/2,92);
-        g.font='600 22px Zakon';setLS(g,'6px');g.fillStyle=cfg.accent;g.fillText('VARVAR BREW · ADVENT',W/2,146);setLS(g,'0px');
+        g.font='600 22px Zakon';setLS(g,'6px');g.fillStyle=cfg.accent;drawLogo(g,'varvar',cfg.accent,W/2-100,146,44);g.textAlign='left';g.fillText('ADVENT',W/2-40,146);g.textAlign='center';setLS(g,'0px');
         const cols=4,rows=3,cw=(W-120)/cols,ch=(H-240)/rows;
         let n=1;
         for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
@@ -801,7 +834,7 @@ function boxFaceTex(cfg,face,W,H){
           n++;
         }
       } else {
-        g.fillStyle=cfg.accent;g.font='800 40px eUkraineHead';g.fillText(face==='top'?'HOPPY PARTY':'VARVAR',W/2,H/2);
+        g.fillStyle=cfg.accent;g.font='800 40px eUkraineHead';if(face==='top')g.fillText('HOPPY PARTY',W/2,H/2);else drawLogo(g,'varvar',cfg.accent,W/2,H/2,H*.55);
       }
     } else if(cfg.design==='mixer'){
       drawPattern(g,'dots',0,0,W,H,'#000000',.12,r);
@@ -809,11 +842,11 @@ function boxFaceTex(cfg,face,W,H){
         g.fillStyle=cfg.fg;const lines=cfg.title.split('\n');g.font='800 150px eUkraineHead';
         lines.forEach((l,i)=>g.fillText(l,W*.36,160+i*150));
         g.font='600 26px Zakon';g.textAlign='left';g.fillText('10 банок + келих Anniversary Glass',60,H-170);
-        g.font='800 22px eUkraineHead';setLS(g,'6px');g.fillText('VARVAR BREW',60,H-120);setLS(g,'0px');
+        g.font='800 22px eUkraineHead';setLS(g,'6px');drawLogo(g,'varvar',cfg.fg,60,H-120,54,'left');setLS(g,'0px');
         const cols=['#e9b53a','#1d1a1a','#bfe3e6','#2ba6a4','#b9d66b','#f7d046','#f4f1e8','#3e8e4e','#b85b63','#2f6db5'];
         cols.forEach((col,i)=>{const x=W-410+(i%5)*76,y=150+Math.floor(i/5)*190;g.fillStyle='#14100d';rr(g,x-3,y-3,62,156,14);g.fill();g.fillStyle=col;rr(g,x,y,56,150,12);g.fill();});
         g.textAlign='center';
-      } else {g.fillStyle=cfg.fg;g.font='800 64px eUkraineHead';g.fillText(face==='top'?'MIXER SET':'VARVAR',W/2,H/2);}
+      } else {g.fillStyle=cfg.fg;g.font='800 64px eUkraineHead';if(face==='top')g.fillText('MIXER SET',W/2,H/2);else drawLogo(g,'varvar',cfg.fg,W/2,H/2,H*.6);}
     } else if(cfg.design==='kraft'){
       for(let i=0;i<9000;i++){g.fillStyle=`rgba(${r()<.5?60:255},${r()<.5?35:220},${r()<.5?10:170},${r()*.08})`;g.fillRect(r()*W,r()*H,1+r()*6,1);}
       const hop=(x,y,s,rot)=>{g.save();g.translate(x,y);g.rotate(rot);
@@ -828,13 +861,13 @@ function boxFaceTex(cfg,face,W,H){
       if(face==='front'){
         for(let i=0;i<5;i++)leaf(60+i*90,H-40-r()*80,70+r()*30,r()*6);
         hop(110,H-170,90,-.4);hop(250,H-120,70,.3);hop(W-120,150,80,.5);leaf(W-60,90,80,1);
-        g.fillStyle='#1c1a17';g.font='800 210px eUkraineHead';setLS(g,'-4px');g.fillText('VARVAR',W/2+40,H*.47);setLS(g,'0px');
-        g.font='600 30px Zakon';setLS(g,'10px');g.fillText('HOPPY PARTY BOX · ADVENT',W/2+40,H*.47+140);setLS(g,'0px');
+        g.fillStyle='#1c1a17';g.font='800 210px eUkraineHead';setLS(g,'-4px');drawLogo(g,'varvar','#1c1a17',W/2+40,H*.47,300);setLS(g,'0px');
+        g.font='600 30px Zakon';setLS(g,'10px');g.fillText('HOPPY PARTY BOX · ADVENT',W/2+40,H*.47+220);setLS(g,'0px');
       } else if(face==='top'){
         numbers(12);
       } else {
         hop(W*.3,H*.5,80,.2);leaf(W*.55,H*.35,70,2);leaf(W*.7,H*.65,60,4);
-        g.fillStyle='#1c1a17';g.font='800 64px eUkraineHead';g.save();g.translate(W*.78,H/2);g.rotate(-Math.PI/2);g.fillText('VARVAR',0,0);g.restore();
+        g.fillStyle='#1c1a17';g.font='800 64px eUkraineHead';g.save();g.translate(W*.78,H/2);g.rotate(-Math.PI/2);drawLogo(g,'varvar','#1c1a17',0,0,150);g.restore();
       }
     } else if(cfg.design==='sleeve'){
       const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#aab0b7');gr.addColorStop(.5,'#eef1f4');gr.addColorStop(1,'#aab0b7');g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -846,7 +879,7 @@ function boxFaceTex(cfg,face,W,H){
         g.textAlign='center';
         const mx=W-190,my=H*.46;g.fillStyle='#9aa1a9';g.beginPath();g.arc(mx,my,110,0,7);g.fill();g.fillStyle='#e7eaee';g.beginPath();g.arc(mx,my,92,0,7);g.fill();
         g.fillStyle=cfg.fg;g.font='800 30px eUkraineHead';g.fillText('SILVER',mx,my-14);g.font='800 46px eUkraineHead';g.fillText('×4',mx,my+30);
-      } else {g.font='800 48px eUkraineHead';g.fillText('VARVAR',W/2,H/2);}
+      } else {g.font='800 48px eUkraineHead';drawLogo(g,'varvar',cfg.fg,W/2,H/2,200);}
     }
   });
 }
@@ -989,7 +1022,7 @@ function makeOpener(){
   const geo=new THREE.ExtrudeGeometry(s,{depth:.0025,bevelEnabled:true,bevelThickness:.0006,bevelSize:.0006,bevelSegments:2,curveSegments:24});
   const g=new THREE.Group();
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#3a3b40',metalness:.85,roughness:.38}));g.add(m);
-  const txt=new THREE.Mesh(new THREE.PlaneGeometry(.03,.0075),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(512,128,(c,W,H)=>{c.fillStyle='rgba(225,228,232,.9)';c.textAlign='center';c.textBaseline='middle';c.font='800 84px eUkraineHead';c.fillText('VARVAR',W/2,H/2+4);})}));
+  const txt=new THREE.Mesh(new THREE.PlaneGeometry(.0085,.0085),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(128,128,(c,W,H)=>{drawLogo(c,'varvar','rgba(225,228,232,.9)',W/2,H/2,118);})}));
   txt.position.set(-.02,-.0135,.0032);g.add(txt);
   const txt2=txt.clone();txt2.position.z=-.0007;txt2.rotation.y=Math.PI;g.add(txt2);
   g.scale.setScalar(1.6);
@@ -1090,9 +1123,8 @@ function buildWorld(){
     const r=mulberry32(3);g.fillStyle='#5a3a22';g.fillRect(0,0,W,H);
     for(let i=0;i<4;i++){g.fillStyle=`hsl(26,35%,${20+r()*8}%)`;g.fillRect(0,i*64,W,62);}
     for(let i=0;i<300;i++){g.strokeStyle=`rgba(0,0,0,${r()*.2})`;g.beginPath();const y=r()*H;g.moveTo(0,y);g.lineTo(W,y+r()*6-3);g.stroke();}
-    g.fillStyle='#f3e9d7';g.textAlign='center';g.textBaseline='middle';g.font='800 112px eUkraineHead';setLS(g,'6px');g.fillText('ЛІСОПИЛКА',W/2,118);
-    g.font='600 30px Zakon';setLS(g,'10px');g.fillStyle='#ee7b4f';g.fillText('BAR · VARVAR BREW',W/2,206);
-  })}));
+    drawLogo(g,'lisopylka','#f3e9d7',W/2,H/2,200);
+      })}));
   sign.position.set(0,3.0,7.22);scene.add(sign);
   const open=neonPlane('ВІДЧИНЕНО',{w:1.3,h:.3,color:'#ff4d6d',core:'#ffd6de',font:'800 150px eUkraineHead'});open.position.set(1.75,1.9,7.22);scene.add(open);world.openSign=open;
 
@@ -1128,7 +1160,7 @@ function buildWorld(){
 
   // ---- neon signs on the west wall, above the shelves
   const neon=neonPlane('ЛІСОПИЛКА',{w:2.4,h:.45,color:'#ff6a2b',core:'#ffe3c9'});neon.position.set(-3.25,2.92,5.5);neon.rotation.y=Math.PI/2;scene.add(neon);world.neon=neon;
-  const neon2=neonPlane('VARVAR BREW',{w:1.2,h:.17,color:'#ffd9a0',core:'#fff6e8',font:'600 150px eUkraineHead'});neon2.position.set(-3.25,2.6,5.5);neon2.rotation.y=Math.PI/2;scene.add(neon2);world.neon2=neon2;
+  const neon2=neonPlane('HOUSE CRAFTBEER',{w:1.2,h:.17,color:'#ffd9a0',core:'#fff6e8',font:'600 150px eUkraineHead'});neon2.position.set(-3.25,2.6,5.5);neon2.rotation.y=Math.PI/2;scene.add(neon2);world.neon2=neon2;
   const neonL=new THREE.PointLight('#ff6a2b',.3,5,2);neonL.position.set(-3.0,2.9,5.5);scene.add(neonL);world.neonL=neonL;
 
   // ---- chalkboard on the north wall, by the toilet door
@@ -1328,7 +1360,7 @@ function sawTex(){
     for(let rr2=20;rr2<520;rr2+=2){g.strokeStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()*.08})`;g.beginPath();g.arc(W/2,H/2,rr2,0,7);g.stroke();}
     g.fillStyle='rgba(30,30,34,.75)';g.textAlign='center';g.textBaseline='middle';
     g.save();g.translate(W/2,H/2);
-    g.font='800 64px eUkraineHead';setLS(g,'12px');g.fillText('VARVAR',0,-170);
+    drawLogo(g,'lisopylka','rgba(30,30,34,.75)',0,-170,110);
     g.font='600 30px Zakon';setLS(g,'8px');g.fillText('LISOPYLKA · KYIV',0,170);
     g.restore();
   },{repeat:[1,1]});
@@ -1958,6 +1990,7 @@ canvas.addEventListener('pointermove',e=>{
   if(pts.size===2&&state.mode==='show'){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);show.zoom=clamp(zoom0*pinch0/d,.5,1.9);show.lastInput=performance.now()/1000;return;}
   if(drag){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
+    if(state.mode==='walk'){WALK.yaw-=dx*.0045;WALK.pitch=clamp(WALK.pitch-dy*.0035,-.55,.55);}
     if(state.mode==='show'&&drag.moved>4){rotateFocused(dx,dy);show.vel={x:dx,y:dy};show.lastInput=performance.now()/1000;canvas.style.cursor='grabbing';}
     return;
   }
@@ -1999,6 +2032,11 @@ addEventListener('keydown',e=>{
   if(!$('#musicPop').hidden){if(e.key==='Escape'){toggleMusicPop(false);e.preventDefault();return;}if(e.target.closest&&e.target.closest('.music-w'))return;}
   if(state.mode==='title'&&(e.key==='Enter')&&!$('#enter').disabled){enter();return;}
   if(!$('#tab').hidden){if(e.key==='Escape')closeTab();return;}
+  if(state.mode==='walk'){
+    const k=wkey(e);if(k){keysDown.add(k);e.preventDefault();return;}
+    if(e.key==='Escape'){stopWalk();e.preventDefault();}
+    return;
+  }
   if(state.mode==='intro'&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){state.introT=Math.max(state.introT,INTRO_LEN-.6);return;}
   if(state.mode==='show'){
     if(e.key==='ArrowRight'){focus(show.idx+1);e.preventDefault();}
@@ -2022,6 +2060,7 @@ $('#cAdd').onclick=()=>{addToTab(show.ids[show.idx]);show.added=true;
 $('#tabBtn').onclick=openTab;$('#tabClose').onclick=closeTab;
 $('#tab').addEventListener('click',e=>{if(e.target.id==='tab')closeTab();});
 $('#tabList').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)addToTab(b.dataset.id,+b.dataset.d);});
+if(matchMedia('(hover:none)').matches)document.body.classList.add('touch');
 if(matchMedia('(hover:none)').matches)$('#hintS').textContent='Зі звуком · тягни банки пальцем, щоб роздивитись';
 $('#snd').onclick=()=>audio.toggle();
 $('#radioTag').onclick=e=>{e.stopPropagation();toggleMusicPop();};
@@ -2033,6 +2072,90 @@ $('#skip').onclick=()=>{state.introT=Math.max(state.introT,INTRO_LEN-.6);};
 /* =====================================================================
    START
    ===================================================================== */
+/* =====================================================================
+   WALKING: stand up from the counter and move around the bar
+   ===================================================================== */
+const WALK={yaw:-Math.PI/2,pitch:0,x:-.85,z:5.9,r:.25,speed:1.15,from:new V3(),fromLook:new V3(),t:1,bob:0,moving:false};
+const WALK_EYE=1.58;
+// solid footprints on the floor as [x0,x1,z0,z1]; the walker keeps a body radius away from them
+const WALK_BOXES=[
+  [-3.3,-2.4,4.3,7.0],      // back of the bar (staff only), shelves and the west fridge
+  [-2.41,-1.79,4.6,7.1],    // counter
+  [-1.1,-0.545,6.15,6.85],  // second beer fridge
+];
+for(const z of [4.9,5.9,6.8])WALK_BOXES.push([-1.55,-1.15,z-.2,z+.2]);   // counter stools
+for(const [x,z] of [[1.22,4.95],[1.22,6.3],[2.11,6.3],[3.0,4.95],[3.0,6.3]]){
+  WALK_BOXES.push([x-.45,x+.45,z-.45,z+.45]);   // high table
+  WALK_BOXES.push([x-.75,x-.35,z-.2,z+.2]);     // its stool
+}
+function walkBlock(x,z){
+  const r=WALK.r;
+  x=Math.min(Math.max(x,-3.0),4.1);z=Math.min(Math.max(z,4.5),6.85);
+  for(let pass=0;pass<2;pass++)for(const [x0,x1,z0,z1] of WALK_BOXES){
+    const ex0=x0-r,ex1=x1+r,ez0=z0-r,ez1=z1+r;
+    if(x>ex0&&x<ex1&&z>ez0&&z<ez1){
+      const dl=x-ex0,dr=ex1-x,dn=z-ez0,df=ez1-z,m=Math.min(dl,dr,dn,df);
+      if(m===dl)x=ex0;else if(m===dr)x=ex1;else if(m===dn)z=ez0;else z=ez1;
+    }
+  }
+  return [Math.min(Math.max(x,-3.0),4.1),Math.min(Math.max(z,4.5),6.85)];
+}
+const keysDown=new Set();
+const WKEY={w:'f',arrowup:'f',s:'b',arrowdown:'b',a:'l',arrowleft:'l',d:'r',arrowright:'r'};
+const wkey=e=>WKEY[String(e.key).toLowerCase()];
+const joyV={x:0,y:0};
+function startWalk(){
+  if(state.mode!=='bar')return;
+  WALK.from.copy(cam.pos);WALK.fromLook.copy(cam.look);WALK.t=0;
+  WALK.x=-.85;WALK.z=5.9;WALK.yaw=-Math.PI/2;WALK.pitch=0;
+  state.mode='walk';document.body.classList.add('walk');
+  $('#walkBtn').textContent='Сісти';$('#walkBtn').setAttribute('aria-pressed','true');
+  $('#walkHint').hidden=false;
+}
+function stopWalk(){
+  if(state.mode!=='walk')return;
+  state.mode='bar';document.body.classList.remove('walk');
+  keysDown.clear();joyV.x=0;joyV.y=0;
+  $('#walkBtn').textContent='Пройтися';$('#walkBtn').setAttribute('aria-pressed','false');
+  $('#walkHint').hidden=true;
+}
+function updateWalk(dt){
+  let mf=0,ml=0;
+  if(keysDown.has('f'))mf++;if(keysDown.has('b'))mf--;
+  if(keysDown.has('r'))ml++;if(keysDown.has('l'))ml--;
+  mf-=joyV.y;ml+=joyV.x;
+  const mag=Math.hypot(mf,ml);
+  WALK.moving=mag>.08;
+  if(WALK.moving){
+    const k=Math.min(mag,1)/mag*WALK.speed*dt;
+    const s=Math.sin(WALK.yaw),c=Math.cos(WALK.yaw);
+    [WALK.x,WALK.z]=walkBlock(WALK.x+(s*mf+c*ml)*k,WALK.z+(-c*mf+s*ml)*k);
+  }
+  WALK.bob+=dt*(WALK.moving?8:0);
+  WALK.t=Math.min(1,WALK.t+dt/.9);
+  const e=easeIO(WALK.t);
+  const px=WALK.x,py=WALK_EYE+(WALK.moving?Math.sin(WALK.bob)*.025:0),pz=WALK.z;
+  const cp=Math.cos(WALK.pitch);
+  const lx=px+Math.sin(WALK.yaw)*cp*2,ly=py+Math.sin(WALK.pitch)*2,lz=pz-Math.cos(WALK.yaw)*cp*2;
+  const F=WALK.from,FL=WALK.fromLook;
+  cam.pos.set(F.x+(px-F.x)*e,F.y+(py-F.y)*e,F.z+(pz-F.z)*e);
+  cam.look.set(FL.x+(lx-FL.x)*e,FL.y+(ly-FL.y)*e,FL.z+(lz-FL.z)*e);
+  camera.position.copy(cam.pos);
+  camera.lookAt(cam.look);
+}
+$('#walkBtn').onclick=()=>state.mode==='walk'?stopWalk():startWalk();
+addEventListener('keyup',e=>{const k=wkey(e);if(k)keysDown.delete(k);});
+addEventListener('blur',()=>{keysDown.clear();joyV.x=0;joyV.y=0;});
+const joy=$('#joy'),joyK=$('#joyK');let joyId=null;
+function joyMove(e){
+  const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2-24;
+  let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}
+  joyV.x=dx/R;joyV.y=dy/R;joyK.style.transform=`translate(${dx}px,${dy}px)`;
+}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joyV.x=0;joyV.y=0;joyK.style.transform='';};
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 function enter(){
   if(state.mode!=='title')return;
   audio.init();if(audio.ctx)audio.ctx.resume();
@@ -2085,6 +2208,8 @@ function update(dt){
     _p.y+=Math.sin(u*Math.PI*14)*.018*Math.sin(u*Math.PI);
     camera.position.copy(_p);camera.lookAt(_l);
     if(t>=INTRO_LEN){world.door.rotation.y=1.75;arrive();}
+  } else if(state.mode==='walk'){
+    updateWalk(dt);
   } else {
     if(state.mode==='show'){
       const it=show.items[show.idx];
@@ -2292,6 +2417,7 @@ async function boot(){
   startWx();
   try{await Promise.race([Promise.all(['700 40px eUkraineHead','500 40px eUkraineHead','400 20px Zakon','italic 400 20px Zakon','700 20px Zakon'].map(f=>document.fonts.load(f,'ЛІСОПИЛКА Varvar 0123'))),sleep(3500)]);}catch(e){}
   await loadPhotos();
+  await loadLogos();
   buildMaterials();buildWorld();buildBartender();
   // pre-build a few items so the first showcase is instant
   ['muscat','pinot','nisse','nc13','hoppy'].forEach(getItem);
@@ -2302,7 +2428,7 @@ async function boot(){
 }
 boot();
 // debug hook
-window.__lis={audio,B,bartenderDo,state,show,P,scene,camera,focus,showcase,exitShowcase,enter};
+window.__lis={audio,B,bartenderDo,state,show,P,scene,camera,focus,showcase,exitShowcase,enter,WALK,keysDown,joyV,startWalk,stopWalk};
 </script>
 </body>
 </html>
