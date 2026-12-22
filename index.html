@@ -2064,7 +2064,7 @@ canvas.addEventListener('pointermove',e=>{
   if(pts.size===2&&state.mode==='show'){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);show.zoom=clamp(zoom0*pinch0/d,.5,1.9);show.lastInput=performance.now()/1000;return;}
   if(drag){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
-    if(state.mode==='walk'){WALK.yaw+=dx*.0045;WALK.pitch=clamp(WALK.pitch-dy*.0035,-.55,.55);}
+    if(state.mode==='walk'){WALK.yaw-=dx*.0045;WALK.pitch=clamp(WALK.pitch-dy*.0035,-.55,.55);}
     if(state.mode==='bar'){SEAT_VIEW.yaw=clamp(SEAT_VIEW.yaw+dx*.0035,-1.1,1.1);SEAT_VIEW.pitch=clamp(SEAT_VIEW.pitch-dy*.0025,-.3,.3);}
     if(state.mode==='show'&&drag.moved>4){rotateFocused(dx,dy);show.vel={x:dx,y:dy};show.lastInput=performance.now()/1000;canvas.style.cursor='grabbing';}
     return;
