@@ -1799,6 +1799,52 @@ function choose(opts){
 /* =====================================================================
    CONVERSATION FLOW
    ===================================================================== */
+// Taras fills quiet moments with beer jokes, and says a seasonal goodbye when the guest walks off
+const IDLE_MS=35000;
+const BEER_JOKES=[
+  'Пінка на пиві — як здивування в гостя: з\'являється першою, а тоді вже видно, що там насправді.',
+  'Пиво і час схожі на тісто: чим довше чекаєш, тим краще піднімається.',
+  'У броварні кажуть: поспішиш — пиво недобродить. Тож я тут, нікуди не спішу.',
+  'Пиво без хмелю — як ранок без кави. Вроде й є, а чогось бракує.',
+  'Хміль у нас єдиний, хто завжди знає, коли пора. Я тільки наливаю.',
+  'Дріжджі — єдині працівники, які роблять усю роботу, поки ми спимо.',
+  'Кран — єдиний у барі, хто не просить чайових. Він просто тече.',
+  'Світле чи темне? Обидва сорти ллються однаково. Різниця тільки в тому, як довго ти їх смакуєш.'
+];
+let lastJoke=-1;
+function beerJoke(){
+  let i;do{i=Math.floor(Math.random()*BEER_JOKES.length);}while(i===lastJoke&&BEER_JOKES.length>1);
+  lastJoke=i;return BEER_JOKES[i];
+}
+const SEASON_GOODBYES={
+  winter:['Гарних свят! Заходь ще, коли Новий рік уже буде тут.','Щасливого Нового року! Нехай наступний рік буде з добрим пивом і доброю компанією.','Веселих свят, друже! Бережи себе і заходь до нас ще.'],
+  spring:['Весна вже близько, хміль скоро прокинеться. Заходь ще!','Гарного дня! Нехай весна буде веселою.'],
+  summer:['Гарного літа! Тераса вже чекає.','Заходь ще, коли спека трохи спаде, і пиво буде холодніше.'],
+  autumn:['Гарної осені! Темні сорти якраз під настрій.','Заходь ще, коли листя почне падати. Пиво на тебе чекатиме.'],
+  plain:['Дякую, що зайшов. Заходь ще!']
+};
+function seasonalGoodbye(){
+  const d=new Date(new Date().toLocaleString('en-US',{timeZone:BAR.tz}));
+  const m=d.getMonth()+1,day=d.getDate();
+  const key=(m===12&&day>=6)||(m===1&&day<=14)?'winter':m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'plain';
+  return pick(SEASON_GOODBYES[key]);
+}
+let farewellPending=null;
+function farewell(){
+  const t=seasonalGoodbye();
+  if(dlg.choiceR)typeLine(t);else farewellPending=t;
+}
+// the menu waits for a choice; if nothing is picked for IDLE_MS, Taras speaks instead
+function chooseOrIdle(opts){
+  return new Promise(res=>{
+    const timer=setTimeout(()=>{
+      if(dlg.choiceR){dlg.choices.innerHTML='';dlg.choiceR=null;dlg.opts=null;}
+      res('idle');
+    },IDLE_MS);
+    choose(opts).then(c=>{clearTimeout(timer);res(c);});
+    if(farewellPending){typeLine(farewellPending);farewellPending=null;}
+  });
+}
 async function conversation(){
   await sleep(400);
   bartenderDo('wave');
@@ -1809,7 +1855,8 @@ async function conversation(){
   for(;;){
     if(!first)await say(pick(MENU_LINES),{last:'none'});
     first=false;
-    const c=await choose(MENU.map((m,i)=>({...m,hot:i<2})));
+    const c=await chooseOrIdle(MENU.map((m,i)=>({...m,hot:i<2})));
+    if(c==='idle'){await say(beerJoke());continue;}
     await handle(c.go);
   }
 }
@@ -2108,7 +2155,7 @@ function startWalk(){
   if(state.mode!=='bar')return;
   WALK.from.copy(cam.pos);WALK.fromLook.copy(cam.look);WALK.t=0;
   WALK.x=-.85;WALK.z=5.9;WALK.yaw=-Math.PI/2;WALK.pitch=0;
-  state.mode='walk';document.body.classList.add('walk');
+  state.mode='walk';document.body.classList.add('walk');farewell();
   $('#walkBtn').textContent='Сісти';$('#walkBtn').setAttribute('aria-pressed','true');
   $('#walkHint').hidden=false;
 }
