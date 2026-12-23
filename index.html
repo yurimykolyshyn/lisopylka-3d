@@ -1087,6 +1087,8 @@ const BAR_Y = 1.08;
 const SEAT = {pos:new V3(-1.3,1.36,5.9), look:new V3(-3.4,1.5,5.9)};
 // high tables (x, z); each has a stool on its west side
 const HIGH_TABLES=[[1.22,4.95],[3.0,4.95],[1.0,6.3],[2.2,6.3],[3.4,6.3]];
+// brewery fermenters (x, z), 1.1 m across; two rows in the brewery
+const TANKS=[[2.8,1.9],[4.05,1.9],[5.3,1.9],[2.8,3.3],[4.05,3.3],[5.3,3.3]];
 const FOCUS = new V3(-2.1,1.44,5.9); const VIEW = new V3(1,0,0); // showcase camera stands on the customers' side (east) of the product
 const world = {};
 function box(w,h,d,mat,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
@@ -1301,13 +1303,15 @@ function buildWorld(){
     g.strokeStyle='#c5862f';g.lineWidth=14;g.strokeRect(24,24,w-48,h-48);
     drawLogo(g,'varvar','#f3e9d7',w/2,h/2,300);
   });
-  const brewSign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.0),new THREE.MeshStandardMaterial({map:signTex,roughness:.6,emissive:'#3a2412',emissiveIntensity:.4}));
-  brewSign.position.set(4.2,2.5,1.13);scene.add(brewSign);
+  const brewSign=new THREE.Mesh(new THREE.PlaneGeometry(2.0,.84),new THREE.MeshStandardMaterial({map:signTex,roughness:.6,emissive:'#3a2412',emissiveIntensity:.4}));
+  brewSign.position.set(6.9,2.5,1.13);scene.add(brewSign);
 
-  // ---- brewery: six tanks (plan circles)
-  for(const [x,z] of [[3.7,3.5],[4.3,3.5],[4.9,3.5],[6.1,1.8],[6.7,1.8],[7.2,1.8]]){
-    cyl(.42,.42,2.3,M.steel,x,1.15,z,28);
-    cyl(.46,.46,.06,M.black,x,.03,z,28);
+  // ---- brewery: six 2000 L fermenters, about 1.1 m across and 2.9 m tall (~2.5 m³ each)
+  for(const [x,z] of TANKS){
+    cyl(.55,.55,2.6,M.steel,x,1.6,z,32);      // body, y 0.3..2.9
+    cyl(.12,.55,.35,M.steel,x,3.075,z,32);    // domed top
+    cyl(.58,.58,.06,M.black,x,.03,z,32);      // base
+    for(const [dx,dz] of [[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]])cyl(.03,.03,.3,M.black,x+dx,.15,z+dz,8);
   }
 
   // ---- toilet and service room
@@ -2254,7 +2258,7 @@ const WALK_BOXES=[
 ];
 for(const z of [4.9,5.9,6.8])WALK_BOXES.push([-1.55,-1.15,z-.2,z+.2]);   // counter stools
 // brewery tanks are obstacles too
-for(const [x,z] of [[3.7,3.5],[4.3,3.5],[4.9,3.5],[6.1,1.8],[6.7,1.8],[7.2,1.8]])WALK_BOXES.push([x-.42,x+.42,z-.42,z+.42]);
+for(const [x,z] of TANKS)WALK_BOXES.push([x-.55,x+.55,z-.55,z+.55]);
 // the door: closed = bar only; open = bar, the doorway and the brewery
 const DOOR={open:false,code:'varvar'};
 const BAR_ZONE=[-3.0,4.1,4.5,6.85], BREW_ZONE=[.7,7.7,1.3,3.95], DOOR_ZONE=[1.7,2.43,3.95,4.5];
