@@ -1291,6 +1291,15 @@ function buildWorld(){
   stool(-1.35,5.9,true);
   for(const [x,z] of HIGH_TABLES){highTable(x,z);stool(x-.6,z,false);}
 
+  // ---- Varvar sign on the brewery north wall, with the real Varvar logo
+  const signTex=canvasTex(1024,430,(g,w,h)=>{
+    g.fillStyle='#1d1612';g.fillRect(0,0,w,h);
+    g.strokeStyle='#c5862f';g.lineWidth=14;g.strokeRect(24,24,w-48,h-48);
+    drawLogo(g,'varvar','#f3e9d7',w/2,h/2,300);
+  });
+  const brewSign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.0),new THREE.MeshStandardMaterial({map:signTex,roughness:.6,emissive:'#3a2412',emissiveIntensity:.4}));
+  brewSign.position.set(4.2,2.5,1.13);scene.add(brewSign);
+
   // ---- brewery: six tanks (plan circles)
   for(const [x,z] of [[3.7,3.5],[4.3,3.5],[4.9,3.5],[6.1,1.8],[6.7,1.8],[7.2,1.8]]){
     cyl(.42,.42,2.3,M.steel,x,1.15,z,28);
